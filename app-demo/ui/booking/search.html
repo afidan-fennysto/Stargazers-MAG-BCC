@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search flights | Malaysia Airlines (demo imitation)</title>
+<link rel="stylesheet" href="/ui/booking/booking.css">
+</head>
+<body>
+<div id="mh-header"></div>
+<main class="page single" id="app"></main>
+<script src="/ui/booking/booking.js"></script>
+<script>
+(async function () {
+  const { el, add, empty } = MH;
+  MH.frame("search");
+  const app = document.getElementById("app");
+  const airports = await MH.api("/travel/airports");
+  const presets = await MH.api("/demo-travellers");
+  let activePreset = (MH.load().preset || {}).id || null;
+
+  // ---------- build the page ----------
+  const card = el("section", "card");
+  add(card, el("h1", "", "Search flights"),
+    el("p", "muted", "Fill in your trip, or pick a demo traveller and the form fills itself in. You can change anything afterwards."));
+
+  card.append(el("h3", "", "Try a demo traveller"));
+  const presetBox = el("div", "presets");
+  card.append(presetBox);
+
+  const form = el("form");
+  form.setAttribute("novalidate", "");
+  const tripRow = el("div", "radio-row");
+  const radios = {};
+  [["return", "Return"], ["oneway", "One way"]].forEach(([v, t]) => {
+    const lab = el("label"); const r = el("input"); r.type = "radio"; r.name = "trip"; r.value = v;
+    radios[v] = r; add(lab, r, document.createTextNode(t)); tripRow.append(lab);
+  });
+  radios.return.checked = true;
+
+  function field(labelText, input) { const l = el("label", "field", labelText); l.append(input); return l; }
+  function airportSelect() {
+    const s = el("select", "input");
+    const blank = el("option", "", "Select an airport"); blank.value = ""; s.append(blank);
+    airports.forEach(a => { const o = el("option", "", a.city + " (" + a.code + ")"); o.value = a.code; s.append(o); });
+    return s;
+  }
+  function countSelect(min, max) {
+    const s = el("select", "input");
+    for (let i = min; i <= max; i++) { const o = el("option", "", String(i)); o.value = String(i); s.append(o); }
+    return s;
+  }
+  const from = airportSelect(), to = airportSelect();
+  const depart = el("input", "input"); depart.type = "date"; depart.min = MH.todayIso();
+  const ret = el("input", "input"); ret.type = "date"; ret.min = MH.todayIso();
+  const adults = countSelect(1, 9), children = countSelect(0, 9), infants = countSelect(0, 9);
+  const layover = el("input", "input"); layover.type = "number"; layover.min = "1"; layover.max = "24"; layover.step = "0.5"; layover.value = "5";
+  const errors = el("div", "errors hidden");
+  from.id = "from"; to.id = "to"; depart.id = "depart"; ret.id = "return"; adults.id = "adults"; children.id = "children"; infants.id = "infants"; layover.id = "layover";
+  radios.return.id = "tripReturn"; radios.oneway.id = "tripOneway";
+
+  const returnField = field("Return date", ret);
+  const layoverField = field("Time to wait at KLIA between flights (hours)", layover);
+  layoverField.classList.add("hidden");
+  const goBtn = el("button", "btn", "Search flights"); goBtn.type = "submit";
+  const clearBtn = el("button", "btn secondary", "Clear form"); clearBtn.type = "button";
+  const actions = el("div"); actions.style.cssText = "display:flex;gap:12px;margin-top:16px";
+  add(actions, goBtn, clearBtn);
+
+  const g1 = el("div", "grid2"); add(g1, field("From", from), field("To", to));
+  const g2 = el("div", "grid2"); add(g2, field("Departure date", depart), returnField);
+  const g3 = el("div", "grid3"); add(g3, field("Adults (12 and over)", adults), field("Children (2 to 11)", children), field("Infants (under 2)", infants));
+  [g1, g2, g3, layoverField].forEach(g => g.style.marginBottom = "14px");
+  add(form, tripRow, g1, g2, g3, layoverField, errors, actions);
+  card.append(form);
+  app.append(card);
+
+  // ---------- behaviour ----------
+  function connecting() { return from.value && to.value && from.value !== "KUL" && to.value !== "KUL"; }
+  function refreshVisibility() {
+    returnField.classList.toggle("hidden", !radios.return.checked);
+    layoverField.classList.toggle("hidden", !connecting());
+  }
+  [radios.return, radios.oneway, from, to].forEach(x => x.addEventListener("change", refreshVisibility));
+
+  function values() {
+    return {
+      trip_type: radios.return.checked ? "return" : "oneway",
+      origin: from.value, destination: to.value, depart: depart.value, return: radios.return.checked ? ret.value : "",
+      adults: +adults.value, children: +children.value, infants: +infants.value,
+      layover_hours: connecting() ? +layover.value : null,
+    };
+  }
+  function fill(v) {
+    radios[v.trip_type].checked = true;
+    from.value = v.origin; to.value = v.destination; depart.value = v.depart; ret.value = v.return || "";
+    adults.value = String(v.adults); children.value = String(v.children); infants.value = String(v.infants);
+    if (v.layover_hours) layover.value = String(v.layover_hours);
+    refreshVisibility();
+  }
+  function validate(v) {
+    const m = [];
+    if (!v.origin) m.push("Choose where you are flying from.");
+    if (!v.destination) m.push("Choose where you are flying to.");
+    if (v.origin && v.origin === v.destination) m.push("From and To must be different airports.");
+    if (!v.depart) m.push("Choose a departure date.");
+    else if (v.depart < MH.todayIso()) m.push("Departure date cannot be in the past.");
+    if (v.trip_type === "return") {
+      if (!v.return) m.push("Choose a return date, or switch to One way.");
+      else if (v.depart && v.return < v.depart) m.push("Return date must be on or after the departure date.");
+    }
+    if (v.adults < 1) m.push("At least one adult must travel.");
+    if (v.infants > v.adults) m.push("Each infant must travel with an adult, so infants cannot outnumber adults.");
+    if (v.adults + v.children + v.infants > 9) m.push("A booking can have at most 9 travellers in this demo.");
+    if (v.layover_hours !== null && !(v.layover_hours >= 1 && v.layover_hours <= 24)) m.push("Time to wait at KLIA must be between 1 and 24 hours.");
+    return m;
+  }
+  function showErrors(msgs) {
+    empty(errors);
+    errors.classList.toggle("hidden", msgs.length === 0);
+    if (msgs.length) errors.append(MH.list(msgs));
+    [from, to, depart, ret].forEach(i => i.classList.remove("bad"));
+    if (msgs.length) {
+      if (!from.value) from.classList.add("bad");
+      if (!to.value) to.classList.add("bad");
+      if (!depart.value) depart.classList.add("bad");
+    }
+  }
+
+  // ---------- demo traveller presets ----------
+  function renderPresets() {
+    empty(presetBox);
+    presets.forEach(p => {
+      const b = el("button", "preset" + (p.id === activePreset ? " active" : ""));
+      b.type = "button"; b.dataset.preset = p.id;
+      add(b, el("b", "", p.title), el("span", "", p.blurb));
+      b.onclick = () => applyPreset(p);
+      presetBox.append(b);
+    });
+  }
+  function applyPreset(p) {
+    const f = p.form;
+    const d = MH.resolveDate(f.depart);
+    fill({
+      trip_type: f.trip_type, origin: f.origin, destination: f.destination, depart: d,
+      return: f.trip_type === "return" ? MH.iso(MH.addDays(MH.parseIso(d), f.stay_days)) : "",
+      adults: f.adults, children: f.children, infants: f.infants, layover_hours: f.layover_hours,
+    });
+    activePreset = p.id;
+    MH.save({
+      preset: { id: p.id, flight_id: f.flight_id, fare: f.fare },
+      travellers: JSON.parse(JSON.stringify(p.travellers)), contact: Object.assign({}, p.contact),
+      departing: null, returning: null, cart: [], confirmed: null, holds_insurance: false,
+      popups: { seen: [], dismissed: false }, tools: { tier: "", sold_out: false },
+    });
+    showErrors([]);
+    renderPresets();
+    renderPanel();
+  }
+  clearBtn.onclick = () => {
+    fill({ trip_type: "return", origin: "", destination: "", depart: "", return: "", adults: 1, children: 0, infants: 0, layover_hours: null });
+    activePreset = null;
+    MH.reset();
+    showErrors([]);
+    renderPresets(); renderPanel();
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const v = values();
+    const msgs = validate(v);
+    showErrors(msgs);
+    if (msgs.length) return;
+    MH.save({ search: v, departing: null, returning: null, popups: { seen: [], dismissed: false } });
+    location.href = "/ui/booking/departing.html";
+  };
+
+  // ---------- demo panel ----------
+  const body = MH.panel("How this page works");
+  function renderPanel() {
+    empty(body);
+    const a = MH.section("What this page does");
+    a.append(MH.list([
+      "This is step 1 of a booking. MH SmartOffer does not recommend anything yet because it does not know the passenger.",
+      "A demo traveller only fills in the boxes. Everything is sent to MH SmartOffer from what is in the form, so typing the same details gives the same result.",
+      "Flights, times and prices in this demo are made up, except one example taken from the real booking page.",
+    ]));
+    const b = MH.section("What to look for");
+    const p = presets.find(x => x.id === activePreset);
+    if (p) { b.append(MH.el("div", "", p.title + ": " + p.expected)); }
+    else b.append(MH.note("Pick a demo traveller to see what it is meant to show."));
+    add(body, a, b);
+  }
+
+  // restore a previous search if the visitor comes back
+  const saved = MH.load().search;
+  if (saved) fill(saved);
+  refreshVisibility();
+  renderPresets();
+  renderPanel();
+})();
+</script>
+</body>
+</html>

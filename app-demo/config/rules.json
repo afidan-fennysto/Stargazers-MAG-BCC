@@ -1,0 +1,190 @@
+{
+  "_note": "All decision rules live here, not in code. Every number below is an ILLUSTRATIVE ASSUMPTION by the team unless a comment says it comes from the brief or guidebook. If the mentor corrects something, change it here and log it in .kiro/specs/mh-smartoffer/mentor-guidance.md.",
+
+  "short_flight_max_hours": 3,
+  "early_booker_min_days": 60,
+  "late_booker_max_days": 2,
+
+  "treatment_pct": 80,
+  "bundle_discount_pct": 15,
+  "hero_max": 2,
+  "hero_min_score": 0.5,
+  "history_boost": 0.05,
+  "frequency_cap_per_stage": 2,
+  "push_channels": ["email"],
+  "pull_channels": ["web", "app"],
+
+  "stages": [
+    { "id": "booking", "label": "While booking", "description": "Shown on the extra services page during booking." },
+    { "id": "T-14d", "label": "2 weeks before flying", "description": "A gentle trip-preparation reminder, only for passengers who booked months ahead.", "only_if": "early_booker" },
+    { "id": "T-72h", "label": "3 days before flying", "description": "Cabin upgrade offers. Skipped for passengers who booked at the last minute.", "skip_if": "late_booker" },
+    { "id": "T-24h", "label": "1 day before flying", "description": "Baggage for the way home and lounge access." },
+    { "id": "pre_landing", "label": "12 hours before landing at KLIA", "description": "Lounge pass for passengers changing planes at KLIA.", "only_if": "connecting_klia" },
+    { "id": "arrival", "label": "On arrival", "description": "Airport transfers and rides." }
+  ],
+
+  "segment_names": {
+    "S1": "Short trip for work",
+    "S2": "Short weekend trip",
+    "S3": "Long trip for work",
+    "S4": "Long family trip",
+    "S5": "Transit at KLIA"
+  },
+
+  "weekend_weekdays": [4, 5, 6],
+  "default_layover_hours": 5,
+  "enrich_tiers": ["none", "club", "silver", "gold", "platinum"],
+  "fare_includes": { "flex": ["std_seat_10kg"] },
+  "personal_email_domains": [
+    "gmail.com", "googlemail.com", "yahoo.com", "yahoo.com.my", "hotmail.com", "outlook.com", "live.com",
+    "msn.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com", "yandex.com"
+  ],
+  "personal_email_suffixes": [".edu", ".edu.my", ".ac.uk", ".ac.my"],
+
+  "late_booker_pull_forward": {
+    "from_stages": ["T-72h", "T-24h"],
+    "offers": ["mhupgrade", "golden_lounge", "lounge_3h", "legroom_lounge"]
+  },
+
+  "held_implies": {
+    "_note": "If the passenger already holds the key offer, these contained offers are also treated as held.",
+    "legroom_15kg": ["extra_legroom_seat"],
+    "legroom_lounge": ["extra_legroom_seat", "golden_lounge"]
+  },
+
+  "suppression_rules": [
+    {
+      "id": "solo_adult_no_infant",
+      "label": "No baby or infant options for a solo adult without an infant",
+      "when": { "party": "solo_adult", "has_infant": false },
+      "remove": ["infant_options"]
+    },
+    {
+      "id": "lounge_already_included",
+      "label": "No lounge offer when the lounge is already included (Business cabin or Enrich Gold+)",
+      "when_any": [ { "cabin": "business" }, { "enrich_tier": ["gold", "platinum"] } ],
+      "remove": ["golden_lounge", "lounge_3h", "legroom_lounge"]
+    },
+    {
+      "id": "no_holiday_promo_for_work_trips",
+      "label": "No holiday or tour promotion on a company-email or short weekday trip",
+      "when_any": [ { "email_type": "company" }, { "flight_length": "short", "travel_days": "weekday" } ],
+      "remove": ["holiday_promo"]
+    }
+  ],
+
+  "ranking": {
+    "_note": "ranking[segment][stage][offer_id] = score from 0 to 1. A stage with an empty {} means: stay quiet on purpose. A stage that is missing falls back to ranking['*'].",
+    "S1": {
+      "booking": { "extra_legroom_seat": 0.90, "preferred_seat": 0.65, "baggage_10kg": 0.60 },
+      "T-72h": { "mhupgrade": 0.55 },
+      "T-24h": { "golden_lounge": 0.90, "baggage_10kg": 0.30 },
+      "arrival": { "journify_ride": 0.50 }
+    },
+    "S2": {
+      "booking": {},
+      "T-72h": {},
+      "T-24h": { "baggage_10kg": 0.90, "extra_baggage": 0.40 },
+      "arrival": {}
+    },
+    "S3": {
+      "booking": { "legroom_15kg": 0.80, "extra_legroom_seat": 0.70, "preferred_seat": 0.50 },
+      "T-72h": { "mhupgrade": 0.75 },
+      "T-24h": { "golden_lounge": 0.65, "extra_baggage": 0.40 },
+      "arrival": { "journify_ride": 0.50 }
+    },
+    "S4": {
+      "booking": { "seats_together": 0.90, "std_seat_10kg": 0.80, "meal_upgrade": 0.60, "infant_options": 0.52, "holiday_promo": 0.50 },
+      "T-72h": { "mhupgrade": 0.30 },
+      "T-24h": { "extra_baggage": 0.70, "baggage_10kg": 0.40 },
+      "arrival": { "klia_ekspres": 0.30, "journify_ride": 0.45 }
+    },
+    "S5": {
+      "booking": {},
+      "T-72h": {},
+      "T-24h": {},
+      "pre_landing": { "lounge_3h": 0.95, "klia_ekspres": 0.40 },
+      "arrival": { "klia_ekspres": 0.55, "journify_ride": 0.40 }
+    },
+    "*": {
+      "T-14d": { "preferred_seat": 0.60, "extra_baggage": 0.50 }
+    }
+  },
+
+  "reasons": {
+    "S1.extra_legroom_seat": "Short trip, work email: extra legroom for a quick, comfortable hop",
+    "S1.golden_lounge": "Short trip, work email: lounge before a meeting",
+    "S1.baggage_10kg": "Short trip: a small baggage top-up if the seat option is gone",
+    "S2.baggage_10kg": "Weekend shopper: 10kg extra baggage for the flight home",
+    "S3.legroom_15kg": "Long trip for work: extra legroom and baggage in one bundle",
+    "S3.mhupgrade": "Long trip for work: upgrade offer three days before flying",
+    "S4.seats_together": "Family trip: keep everyone seated together",
+    "S4.std_seat_10kg": "Family trip: seat and baggage bundle at a discount",
+    "S5.lounge_3h": "Transit at KLIA: a 3-hour lounge pass for the layover",
+    "S5.klia_ekspres": "Transit at KLIA: a quick way to or from the city",
+    "default.extra_legroom_seat": "Extra legroom suits this trip",
+    "default.preferred_seat": "A preferred seat for this trip",
+    "default.baggage_10kg": "10kg extra baggage for the return leg",
+    "default.extra_baggage": "Extra baggage booked ahead costs less than at the airport",
+    "default.golden_lounge": "Lounge access before your flight",
+    "default.mhupgrade": "Upgrade before you fly",
+    "default.journify_ride": "A ride waiting when you land",
+    "default.klia_ekspres": "An easy transfer from the airport",
+    "default.seats_together": "Seats together for your party",
+    "default.std_seat_10kg": "Seat and baggage bundle at a discount",
+    "default.legroom_15kg": "Extra legroom and baggage bundle at a discount",
+    "default.legroom_lounge": "Extra legroom and lounge bundle at a discount",
+    "default.lounge_3h": "A lounge pass for your layover",
+    "default.infant_options": "Options for travelling with an infant",
+    "default.holiday_promo": "A holiday idea for your trip",
+    "S4.meal_upgrade": "Family trip: a pre-ordered main course for everyone",
+    "default.meal_upgrade": "A pre-ordered main course for the flight",
+    "fallback": "Relevant for this trip"
+  },
+
+  "reward": {
+    "type": "enrich_points",
+    "message": "Because you pre-bought a seat and baggage bundle, you earn bonus Enrich Points when you upgrade. (Illustrative: the final reward is still to be confirmed with Malaysia Airlines.)"
+  },
+
+  "flight_popup": {
+    "_note": "The 'Experience comfort / Upgrade to Economy Flex' pop-up on the flight page. The middleware decides whether to show it. offer_id points at the catalogue entry.",
+    "offer_id": "flight_upgrade_popup",
+    "upgrade_from": ["value", "basic"],
+    "upgrade_to_fare": "flex",
+    "upgrade_price_myr": 80.0,
+    "title": "Experience comfort",
+    "subtitle": "Upgrade to Economy Flex",
+    "benefits": [
+      "Unlimited free date change (fare difference applies)",
+      "Priority Check-in, Priority Boarding and Priority Baggage",
+      "Check-in baggage 35kg"
+    ],
+    "skip_reasons": {
+      "already_flex": "The passenger already picked Economy Flex or Business, so an upgrade pop-up would be pointless.",
+      "already_shown": "This upgrade was already offered on the departing flight, so showing it again on the return flight would be repetitive.",
+      "already_dismissed": "The passenger closed this pop-up once, so it is not shown again."
+    }
+  },
+
+  "travel_insurance": {
+    "_note": "Shown on the payment page. The middleware hides it for travellers who are likely already covered (frequent flyers), and shows it to newer customers.",
+    "offer_id": "travel_insurance",
+    "per_passenger_per_day_myr": 16.50,
+    "skip_tiers": ["gold", "platinum"],
+    "skip_if_holds_insurance": true,
+    "show_reason": "New or occasional traveller with no sign of existing cover, so trip protection is worth offering.",
+    "skip_reason_tier": "Frequent flyer ({tier} member), who is likely to already hold annual travel insurance, so this would probably be redundant.",
+    "skip_reason_holds": "The passenger already indicated they have travel insurance, so offering it again would be redundant."
+  },
+
+  "fare_freeze": {
+    "_note": "Shown on the extra services page. Useful mainly for undecided or far-ahead bookings. Not for last-minute bookers who are about to pay anyway.",
+    "offer_id": "fare_freeze",
+    "hold_hours": 72,
+    "price_pct_of_fare": 5,
+    "min_lead_days": 7,
+    "show_reason": "Booked well ahead and still comparing, so holding the price for {hours} hours removes the pressure to decide now.",
+    "skip_reason_soon": "Flying within {days} days, so the passenger is about to pay anyway and a hold adds little."
+  }
+}

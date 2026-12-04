@@ -1,0 +1,217 @@
+# Implementation Plan: MH SmartOffer
+
+Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM**. Each phase should end with a checkpoint the whole team can review. Owners follow the team guide: Raif (mentor and pitch), Afi and Alif (prototype), Zetty (numbers and dashboard), Aleeya (research and slides).
+
+- [ ] 1. Protect materials and settle conflicts
+  - [x] 1.1 Add `research/` to `.gitignore` and confirm `git status` no longer lists it
+    - Do this before the next commit. The folder is confidential and holds a national ID number
+    - _Requirements: 1.1, 1.2, 1.3_
+  - [x] 1.2 Check git history for any earlier commit of `research/`; if found, tell the team before pushing anything else
+    - _Requirements: 1.1_
+  - [ ] 1.3 Confirm the proposed resolution for F2, F3, F4, F5, F6, F10 in the design's "Resolved conflicts" table (Zetty for numbers, Raif for mentor items)
+    - _Requirements: 1.5_
+  - [ ] 1.4 Create a `sources.md` register: every statistic, its value, and its source, taken from the guidebook reference list
+    - _Requirements: 1.4_
+  - [ ] 1.5 Send Mirza the open questions in `mentor-guidance.md` Section 3 (Q1 to Q8) and paste his answers into its Inbox
+    - _Requirements: 3.7, 12.2, 12.4_
+
+  - [ ] 1.6 Paste Mirza's exact words into the Inbox of `mentor-guidance.md` for M1 to M3 if the team has them (they are currently marked "reported from the guidebook"), then ask the assistant to process the inbox
+    - _Requirements: 14.1, 14.4, 14.6_
+  - [ ] 1.7 Review `.kiro/steering/sdd-rules.md` as a team and add anything that is missing
+    - _Requirements: 14.2, 14.3_
+  - [ ] 1.8 Standing task: at the start of every session, ask the assistant to process the mentor inbox before any other work
+    - _Requirements: 14.7, 14.8_
+- [ ] 2. Lock the financial model and dashboard (Zetty)
+  - [ ] 2.1 Build a small recompute sheet (inputs: 18.6M pax, reach, lift, order value, 75% margin, costs) and reproduce all three scenarios
+    - _Requirements: 8.2, 8.3, 8.5_
+  - [ ] 2.2 Correct `Profit_Model.csv` for the resolved Safe/Best values and payback formula
+    - _Requirements: 8.6, 8.7_
+  - [ ] 2.3 Add the +16.6% on RM 137M and RM 1.94 / RM 2.98 per-passenger figures to the model and check them against the brief
+    - _Requirements: 8.5, 8.8_
+  - [ ] 2.4 Update the Power Query data inside the semantic model to match the corrected CSVs
+    - _Requirements: 10.7_
+  - [ ] 2.5 Add an "illustrative data" label on the dashboard page
+    - _Requirements: 1.6, 10.8_
+  - [ ] 2.6 Open `MH_SmartOffer.pbip`, refresh, and test every slicer combination; confirm KPIs average across rows and Normal Case shows when nothing is selected
+    - _Requirements: 10.2, 10.6_
+  - [ ] 2.7 Confirm the eight dashboard metrics map to the eight PoC KPIs in the design
+    - _Requirements: 9.4, 10.5_
+  - [ ] 2.8 Add the category-level margin table (seats, lounge, partner rides) as an appendix source
+    - _Requirements: 8.9_
+  - [ ] 2.9 Checkpoint: numbers freeze. Post final values to the team; no number changes after this without Zetty and Raif agreeing
+
+- [ ] 3. Build the MVP middleware and demo page (Afi and Alif)
+  - [x] 3.1 Confirm the stack with Afi and Alif (design default: Python + FastAPI, static HTML page, JSON fixtures, pytest) and set up `app-demo/` with a one-command run
+    - _Requirements: 7.8, 11.1_
+  - [x] 3.2 Define the ports (`PnrProvider`, `InventoryProvider`, `ProfileProvider`, `Ranker`, `ExperimentAssigner`, `EventSink`, `RewardService`) and write a mock adapter for each
+    - _Requirements: 7.9_
+  - [x] 3.3 Create `config/offers.json` (eight catalogue offers and prices from the checkout screenshots; other offers marked "price to confirm") and `config/rules.json` (suppression rules, segment weights, timing rules)
+    - _Requirements: 7.10, 11.2_
+  - [x] 3.4 Create fixtures: `pnrs.json`, `profiles.json`, `stock.json` for the five scenarios
+    - _Requirements: 11.3, 11.6, 5.9_
+  - [x] 3.5 Implement the Context Filter with the four ordered suppression rules and a suppression log
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
+  - [x] 3.6 Implement the Stock Gate and the swap to the next-best offer
+    - _Requirements: 5.1, 5.2_
+  - [x] 3.7 Implement the `RuleRanker` (top 1-2, 15% bundle discount, `reason` text)
+    - _Requirements: 5.3, 5.8, 11.7_
+  - [x] 3.8 Implement the Timing Engine (four stages, early and late booker rules, KLIA transit trigger, frequency cap, dismissal list)
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
+  - [x] 3.9 Implement the 80/20 deterministic assignment and the Control response (static Old Way list)
+    - _Requirements: 9.1, 11.8_
+  - [x] 3.10 Implement `POST /decide`, `POST /events`, `GET /scenarios`, including web, app, and email response shapes and the "quiet" response
+    - _Requirements: 5.4, 5.5, 5.6, 7.8, 11.9_
+  - [x] 3.11 Write the `pytest` tests: each suppression rule, stock swap, each timing rule, 80/20 split, Control response, `/decide` contract, and the five scenarios against the mentor brief table
+    - _Requirements: 5.9, 11.11_
+  - [x] 3.12 Build the demo page: scenario picker, side-by-side Old Way and SmartOffer, hero cards and drawer, timeline scrubber, stock toggle, "Why this offer" panel, and a dismissal demo
+    - _Requirements: 5.4, 5.5, 6.6, 6.7, 11.2, 11.4, 11.5, 11.7_
+  - [x] 3.13 Add the "illustrative, mock data" label to the demo page
+    - _Requirements: 1.6, 11.10_
+  - [x] 3.14 Verify there are no real passenger data, no credentials, and no calls to outside systems
+    - _Requirements: 11.1, 11.6_
+  - [x]* 3.15 Add an email preview showing only the top 1-2 offers
+    - _Requirements: 5.6_
+  - [ ] 3.16 Click through the side-by-side view (`/ui/compare.html`) in a browser: all six passengers at every moment, the sold-out box, "Not interested", "View all add-ons", and the email reminder limit. The booking demo has its own task, 3B.14. Report anything odd to the assistant
+    - _Requirements: 11.2, 11.4, 11.5_
+  - [ ] 3.17 Checkpoint: pick the screenshots for the slides from `app-demo/out/screenshots/` (run `e2e.cmd` to refresh them) and record a short screen recording as backup
+
+- [ ] 3A. FINALS placeholders (stubs only, no implementation unless selected)
+  - [x] 3A.1 Add a FINALS stub for each port that needs a real system: Altéa PNR, Altéa inventory, MABEL profile, MAG Analytics assignment, MABEL telemetry, Enrich Points or Value Store reward. Each has the class, the method signatures, and `raise NotImplementedError("FINALS")`
+    - _Requirements: 7.11, 15.3_
+  - [ ] 3A.2 Add the "MVP versus finals" table to the proposal appendix and the matching phases to the roadmap slide
+    - _Requirements: 15.2, 15.5_
+  - [x] 3A.3 Write a short `FINALS.md` listing, per placeholder, what must be built, what MAG access it needs, and the open questions for the mentor
+    - _Requirements: 15.2, 15.3_
+  - [ ] 3A.4 Do not start any FINALS implementation until the team confirms it was selected
+    - _Requirements: 15.4_
+
+- [ ] 3B. Booking demo pages and plain language (Afi and Alif). Built and tested; 3B.1 and 3B.14 are for the team
+  - [ ] 3B.1 Save the two new screenshots (flight and fare page, passenger details form) into `research/` so the spec's source list is complete (folder is git-ignored)
+    - _Requirements: 16.5, 16.6_
+  - [x] 3B.2 Add demo data: `fixtures/travel.json` (airports, routes, flights, fares, seats left), `fixtures/demo_travellers.json` (seven presets), demo Enrich numbers in `fixtures/profiles.json`
+    - _Requirements: 16.2, 16.5, 16.17_
+  - [x] 3B.3 Add plain-language labels and the new rules to `config/rules.json`: stage labels and descriptions, `segment_names`, personal email domains and educational suffixes, weekend days, fare families that already include the seat + 10kg bundle
+    - _Requirements: 16.7, 16.8, 17.3_
+  - [x] 3B.4 Implement `app/travel.py` (airports, flight search with times, stops, fares, seats left; connecting trips through KUL)
+    - _Requirements: 16.5, 16.7_
+  - [x] 3B.5 Implement `app/booking_adapter.py`: turn the form into the middleware's clues, with validation messages in full sentences
+    - _Requirements: 16.7, 16.8, 16.14_
+  - [x] 3B.6 Extend the engine: accept `booking`, `preview`, the Enrich tier override; return `context`, `segment_name`, `stage_label`, and plain `explanations`; reword quiet reasons without jargon
+    - _Requirements: 16.11, 16.12, 17.3, 17.5_
+  - [x] 3B.7 Add endpoints `GET /travel/airports`, `POST /travel/search`, `GET /demo-travellers`, `POST /detect-email`; serve `ui/` as static files
+    - _Requirements: 16.2, 16.5, 16.8_
+  - [x] 3B.8 Write Python tests for the adapter, email detection, flight search, the new endpoints, `preview`, and all seven presets
+    - _Requirements: 16.7, 16.8, 16.12_
+  - [x] 3B.9 Build the shared `booking.css` and `booking.js`: header and step bar, session state, API helper, demo panel with Hide button, disclaimer on every page
+    - _Requirements: 16.11, 16.15, 16.16, 17.1_
+  - [x] 3B.10 Build the six booking pages: search with demo travellers, flights and fares, passenger details with details form, extra services, review and pay, after booking
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.9, 16.10, 16.12, 16.13, 16.14_
+  - [x] 3B.11 Rebuild `ui/index.html` as a landing page with a glossary and move the side-by-side view to `ui/compare.html` in plain language
+    - _Requirements: 17.1, 17.2, 17.6_
+  - [x] 3B.12 Run the whole flow in a real browser (Edge via Playwright) for every preset, check key text, and save screenshots for the report to `app-demo/out/screenshots/`
+    - _Requirements: 16.1, 16.2, 16.9, 16.12_
+  - [x] 3B.13 Update `IMPLEMENTATION.md`, add the new assumptions to the mentor file (Section 4), update the README
+    - _Requirements: 14.8_
+  - [ ] 3B.14 Team click-through of the booking demo in a browser; report anything confusing in the wording
+    - _Requirements: 17.1, 17.5_
+
+- [x] 3C. Screenshot-driven booking features (Afi and Alif). Built and tested in Edge; 3C.9 is for the team
+  - [x] 3C.1 Add the webp images to `ui/assets/img/` and an `image` field on offers; update extra-service prices and the Meals card from the new screenshots
+    - _Requirements: 18.8, 18.12_
+  - [x] 3C.2 Add a destination image strip to the search page
+    - _Requirements: 18.1_
+  - [x] 3C.3 Split the flight step into separate departing and returning pages, each listing all options, sharing `flightpage.js`
+    - _Requirements: 18.2_
+  - [x] 3C.4 Add `app/moments.py` and the upgrade pop-up decision (show once, never for Flex/Business, never after dismiss); `POST /flight-popup`
+    - _Requirements: 18.3, 18.4_
+  - [x] 3C.5 Move the passenger fill-in form to a side panel; hide the Enrich sign-up prompt for members; keep the other-airline frequent flyer option
+    - _Requirements: 18.5, 18.6, 18.7_
+  - [x] 3C.6 Add images to the extra-service cards and the Fare Freeze toggle; `POST /fare-freeze`
+    - _Requirements: 18.8, 18.9_
+  - [x] 3C.7 Add the travel insurance section to the payment page; `POST /travel-insurance`
+    - _Requirements: 18.10_
+  - [x] 3C.8 Explain each new decision in the demo panel; add Python and browser tests for all three decisions
+    - _Requirements: 18.11_
+  - [ ] 3C.9 Team click-through of the new flow in a browser, especially the pop-up suppression on the return flight and the insurance decision; report anything confusing
+    - _Requirements: 18.3, 18.10_
+  - [ ] 3C.10 Ask the mentor Q9 (is the email a good work-trip signal, and what else can be read) and Q11 (does MAG read another airline's frequent flyer number)
+    - _Requirements: 18.7_
+
+- [ ] 4. Research and benchmarking (Aleeya)
+  - [ ] 4.1 Capture current Malaysia Airlines checkout screens (already have the two "Additional services" screenshots) and note what is static
+    - _Requirements: 2.3_
+  - [ ] 4.2 Collect at least three airline or cross-industry examples (airBaltic via PROS, Malaysia Airlines via Amadeus, plus one retail or streaming example) with source links
+    - _Requirements: 2.4_
+  - [ ] 4.3 Verify each guidebook statistic against its original source and fix any that do not match (for example 55% irrelevant offers, 40% stop buying, 23% delete the app, USD 157B)
+    - _Requirements: 1.4_
+  - [ ] 4.4 Draft the References list in citation order
+    - _Requirements: 3.3_
+
+- [ ] 5. Write the proposal (Raif for story, Aleeya for design)
+  - [ ] 5.1 Write the slide outline and a one-line message per slide, following the design's table
+    - _Requirements: 2.1, 3.1_
+  - [ ] 5.2 Slide 1, Executive Summary
+    - _Requirements: 2.2_
+  - [ ] 5.3 Slide 2, Problems & Opportunity (use the static checkout screenshot)
+    - _Requirements: 2.3_
+  - [ ] 5.4 Slide 3, Research & Key Insights
+    - _Requirements: 2.4_
+  - [ ] 5.5 Slide 4, Proposed Solution, with Right People / Right Product / Dynamic Timing and the seven features
+    - _Requirements: 2.5, 4.1, 5.3, 6.1_
+  - [ ] 5.6 Slide 5, solution in action, using prototype screenshots
+    - _Requirements: 2.5, 11.2_
+  - [ ] 5.7 Slide 6, Implementation Roadmap: the MVP as phase zero, then phases, resources, stakeholders, timeline, and cost split; state that RM 4.2M is the production estimate and excludes the student MVP
+    - _Requirements: 2.6, 8.4, 15.5_
+  - [ ] 5.8 Slide 7, Business Impact & Feasibility: scenario chart, KPIs, A/B design, using the locked numbers
+    - _Requirements: 2.7, 8.5, 9.1, 9.4_
+  - [ ] 5.9 Slide 8, Risks & Next Steps
+    - _Requirements: 2.7, 12.5_
+  - [ ] 5.10 Cover page with team name (Stargazers), members, and university (Asia Pacific University)
+    - _Requirements: 3.2_
+  - [ ] 5.11 Up to three appendix slides: category margins, segment rules, cost detail
+    - _Requirements: 3.4, 8.9_
+  - [ ] 5.12 References page as the final page
+    - _Requirements: 3.3_
+  - [ ] 5.13 Coverage check: tick the case study's required areas (segments, products, data, recommendation approach, touchpoints, costs, testing method) against the slides
+    - _Requirements: 2.8_
+  - [ ] 5.14 Checkpoint: slides freeze two days before the deadline
+
+- [ ] 6. Architecture content
+  - [ ] 6.1 Draw the architecture diagram: MABEL, Altéa, middleware, channels, telemetry, with "no Altéa core changes" marked
+    - _Requirements: 7.1, 7.2, 7.3, 7.4_
+  - [ ] 6.2 Draw the six-step loop graphic
+    - _Requirements: 7.6_
+  - [ ] 6.3 Write the batch-versus-live data split note and the PDPA note
+    - _Requirements: 4.6, 4.7, 7.7_
+  - [ ] 6.4 Add the one-line SAP Ariba clarification to the Q&A pack
+    - _Requirements: 7.5_
+
+- [ ] 7. Pitch and Q&A pack (Raif)
+  - [ ] 7.1 Write the pitch script and timing
+    - _Requirements: 12.1_
+  - [ ] 7.2 Map slides to the assessment criteria and mark any gaps
+    - _Requirements: 12.1_
+  - [ ] 7.3 Write answers to the five mentor questions and the top 15 likely judge questions
+    - _Requirements: 12.2, 12.3_
+  - [ ] 7.4 Add the risks table and the LTBP 3.0 link
+    - _Requirements: 12.3, 12.5_
+  - [ ] 7.5 Run two timed rehearsals and one run with a teammate playing a skeptical judge
+  - [ ]* 7.6 Record a backup demo video in case the live prototype fails
+
+- [ ] 8. Documentation and housekeeping
+  - [ ] 8.1 Update `README.md` to cover the proposal, prototype, dashboard, spec, and the confidentiality rule (prototype, spec and confidentiality sections are done; add the proposal when it exists)
+    - _Requirements: 13.4_
+  - [ ] 8.2 Create `proposal/` and `app-demo/` folders and move the work into them as described in the design
+  - [ ] 8.3 Write the milestone calendar with owners, working back from 9 December 2026, 9:00 AM
+    - _Requirements: 13.1, 13.2_
+
+- [ ] 9. Submission
+  - [ ] 9.1 Final review pass: numbers on every slide match the locked model and the dashboard
+    - _Requirements: 8.6, 10.7_
+  - [ ] 9.2 Check compliance: slide count, cover page not counted, references last, appendix at most 3, no personal identifiers, data labelled illustrative
+    - _Requirements: 1.3, 1.6, 3.1, 3.2, 3.3, 3.4_
+  - [ ] 9.3 Export to PDF and check fonts, images, and links on a second computer
+    - _Requirements: 3.5_
+  - [ ] 9.4 Email to nurulalwani.razali@malaysiaairlines.com with ext_farawardina.fazir@malaysiaairlines.com in cc, at least one working day before the deadline, and keep the sent copy
+    - _Requirements: 3.6, 3.8_
+  - [ ] 9.5 Final checkpoint: confirm the receipt and archive the submitted PDF

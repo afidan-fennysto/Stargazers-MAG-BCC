@@ -1,0 +1,19 @@
+{
+  "_note": "Fake Enrich profiles for the demo. In the finals this comes from MABEL (Databricks) as a daily batch, looked up by Enrich ID. enrich_tier values are an assumption: none, club, silver, gold, platinum.",
+  "default": { "enrich_tier": "none", "past_purchases": [] },
+  "profiles": {
+    "E-DEMO01": { "enrich_tier": "club", "past_purchases": ["golden_lounge"] },
+    "E-DEMO02": { "enrich_tier": "club", "past_purchases": ["extra_baggage"] },
+    "E-DEMO03": { "enrich_tier": "none", "past_purchases": [] },
+    "E-DEMO04": { "enrich_tier": "silver", "past_purchases": [] },
+    "E-DEMO05": { "enrich_tier": "club", "past_purchases": ["std_seat_10kg"] },
+    "E-DEMO06": { "enrich_tier": "silver", "past_purchases": [] },
+
+    "MH-DEMO-0001": { "enrich_tier": "club", "past_purchases": ["golden_lounge"] },
+    "MH-DEMO-0002": { "enrich_tier": "club", "past_purchases": ["extra_baggage"] },
+    "MH-DEMO-0004": { "enrich_tier": "silver", "past_purchases": [] },
+    "MH-DEMO-0005": { "enrich_tier": "club", "past_purchases": ["std_seat_10kg"] },
+    "MH-DEMO-0006": { "enrich_tier": "silver", "past_purchases": [] },
+    "MH-DEMO-GOLD": { "enrich_tier": "gold", "past_purchases": [] }
+  }
+}

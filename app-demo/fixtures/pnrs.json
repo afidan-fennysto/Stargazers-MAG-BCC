@@ -1,0 +1,138 @@
+{
+  "_note": "Fake passengers for the demo. Booking references are DEMOxx on purpose. No real passenger data. Fields mirror the 'PNR clues' in the mentor brief and guidebook.",
+  "pnrs": [
+    {
+      "pnr_id": "DEMO01",
+      "passenger_id": "P-DEMO01",
+      "enrich_id": "E-DEMO01",
+      "route": "KUL-SIN",
+      "flight_id": "MH603",
+      "duration_hours": 1.2,
+      "party": "solo_adult",
+      "has_infant": false,
+      "email_type": "company",
+      "travel_days": "weekday",
+      "cabin": "economy",
+      "connecting_at_klia": false,
+      "booking_lead_days": 20,
+      "holds": [],
+      "scenario": {
+        "id": "corporate_hop",
+        "title": "Corporate 1-2h hop (KL-SIN)",
+        "blurb": "1 adult, @company.com, weekday return.",
+        "expected": "Hides family and holiday promos. Extra legroom while booking, Golden Lounge 1 day before flying."
+      }
+    },
+    {
+      "pnr_id": "DEMO02",
+      "passenger_id": "P-DEMO02",
+      "enrich_id": "E-DEMO02",
+      "route": "KUL-BKK",
+      "flight_id": "MH780",
+      "duration_hours": 2.5,
+      "party": "solo_adult",
+      "has_infant": false,
+      "email_type": "personal",
+      "travel_days": "weekend",
+      "cabin": "economy",
+      "connecting_at_klia": false,
+      "booking_lead_days": 10,
+      "holds": [],
+      "scenario": {
+        "id": "weekend_shopper",
+        "title": "Weekend shopper (KL-BKK)",
+        "blurb": "1 adult, @gmail.com, Fri-Sun.",
+        "expected": "Holds back while booking. Offers 10kg baggage for the flight home 1 day before flying."
+      }
+    },
+    {
+      "pnr_id": "DEMO03",
+      "passenger_id": "P-DEMO03",
+      "enrich_id": "E-DEMO03",
+      "route": "SYD-KUL-BKI",
+      "flight_id": "MH122",
+      "duration_hours": 8.0,
+      "party": "solo_adult",
+      "has_infant": false,
+      "email_type": "personal",
+      "travel_days": "weekday",
+      "cabin": "economy",
+      "connecting_at_klia": true,
+      "layover_hours": 5,
+      "booking_lead_days": 45,
+      "holds": [],
+      "scenario": {
+        "id": "klia_transit",
+        "title": "KLIA transit (4-6h layover)",
+        "blurb": "Connecting booking at KLIA with a 5-hour layover.",
+        "expected": "Triggers a 3-hour KLIA Golden Lounge pass 12h before landing in KL."
+      }
+    },
+    {
+      "pnr_id": "DEMO04",
+      "passenger_id": "P-DEMO04",
+      "enrich_id": "E-DEMO04",
+      "route": "KUL-PEN",
+      "flight_id": "MH1106",
+      "duration_hours": 1.0,
+      "party": "solo_adult",
+      "has_infant": false,
+      "email_type": "company",
+      "travel_days": "weekday",
+      "cabin": "economy",
+      "connecting_at_klia": false,
+      "booking_lead_days": 7,
+      "holds": [],
+      "scenario": {
+        "id": "sold_out_legroom",
+        "title": "Sold-out extra legroom",
+        "blurb": "Same kind of trip as the corporate hop, but the flight has 0 extra legroom seats left.",
+        "expected": "Removes the sold-out option before ranking and swaps to Preferred seat or 10kg baggage."
+      }
+    },
+    {
+      "pnr_id": "DEMO05",
+      "passenger_id": "P-DEMO05",
+      "enrich_id": "E-DEMO05",
+      "route": "KUL-NRT",
+      "flight_id": "MH88",
+      "duration_hours": 7.0,
+      "party": "family",
+      "has_infant": true,
+      "email_type": "personal",
+      "travel_days": "weekend",
+      "cabin": "economy",
+      "connecting_at_klia": false,
+      "booking_lead_days": 120,
+      "holds": [],
+      "scenario": {
+        "id": "family_longhaul",
+        "title": "Family long-haul (KL-NRT)",
+        "blurb": "Family with an infant, 7h flight, booked 120 days ahead.",
+        "expected": "Seats together and a discounted seat + baggage bundle. An early booker also gets a gentle reminder 2 weeks before flying."
+      }
+    },
+    {
+      "pnr_id": "DEMO06",
+      "passenger_id": "P-DEMO06",
+      "enrich_id": "E-DEMO06",
+      "route": "KUL-NRT",
+      "flight_id": "MH88",
+      "duration_hours": 7.0,
+      "party": "solo_adult",
+      "has_infant": false,
+      "email_type": "company",
+      "travel_days": "weekday",
+      "cabin": "economy",
+      "connecting_at_klia": false,
+      "booking_lead_days": 30,
+      "holds": ["legroom_15kg"],
+      "scenario": {
+        "id": "bundle_holder_upgrade",
+        "title": "Bundle holder takes MHupgrade",
+        "blurb": "Pre-bought the extra legroom + 15kg bundle, then an upgrade is offered 3 days before flying.",
+        "expected": "Shows MHupgrade (a cabin upgrade) 3 days before flying, with an Enrich Points reward instead of silently losing the bundle."
+      }
+    }
+  ]
+}

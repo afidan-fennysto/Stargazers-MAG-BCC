@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passenger details | Malaysia Airlines (demo imitation)</title>
+<link rel="stylesheet" href="/ui/booking/booking.css">
+</head>
+<body>
+<div id="mh-header"></div>
+<main class="page" id="app"></main>
+<script src="/ui/booking/booking.js"></script>
+<script>
+(async function () {
+  const { el, add, empty } = MH;
+  MH.frame("passengers");
+  const s0 = MH.requireState(["search", "departing"]);
+  if (!s0) return;
+  const search = s0.search;
+  const app = document.getElementById("app");
+  const left = el("div"), right = el("aside");
+  add(app, left, right);
+
+  // ---------- one slot per traveller: Adult 1, Adult 2, Child 1, Infant 1 ----------
+  const slots = [];
+  [["adult", search.adults], ["child", search.children], ["infant", search.infants]].forEach(([kind, n]) => {
+    for (let i = 1; i <= n; i++) slots.push({ kind, n: i, label: kind[0].toUpperCase() + kind.slice(1) + " " + i });
+  });
+  const saved = s0.travellers || [];
+  const travellers = slots.map(sl => {
+    const same = saved.filter(t => t.kind === sl.kind);
+    return Object.assign({ kind: sl.kind, title: "", first_name: "", last_name: "", ff_program: "none", ff_number: "" }, same[sl.n - 1] || {});
+  });
+  const contact = Object.assign({ email: "", phone_country: "+60", phone: "" }, s0.contact || {});
+  let emailCheck = { valid: false, sentence: "Type an email address to see how MH SmartOffer reads it." };
+
+  const TITLES = { adult: ["Mr", "Mrs", "Ms", "Mdm", "Dr"], child: ["Master", "Miss"], infant: ["Master", "Miss"] };
+  const complete = t => t.title && t.first_name.trim() && t.last_name.trim();
+  function persist() { MH.save({ travellers, contact }); }
+
+  // ---------- page ----------
+  const errors = el("div", "errors hidden");
+  const paxCard = el("section", "card");
+  const contactCard = el("section", "card");
+  left.append(paxCard);
+  left.append(contactCard);
+
+  function hasEnrich() {
+    return travellers.some(t => t.kind === "adult" && t.ff_program === "enrich" && t.ff_number.trim());
+  }
+
+  function renderPax() {
+    empty(paxCard);
+    add(paxCard, el("h1", "", "Passengers details"), el("p", "muted", "Please complete your passenger details."));
+    travellers.forEach((t, i) => {
+      const row = el("div", "pax-card");
+      row.dataset.slot = String(i);
+      const info = el("div");
+      info.append(el("b", "", slots[i].label));
+      info.append(el("div", complete(t) ? "" : "muted small", complete(t) ? (t.title + " " + t.first_name + " " + t.last_name) : "Details needed"));
+      const actions = el("div");
+      if (complete(t)) actions.append(el("span", "done", "Done  "));
+      const b = el("button", "btn secondary small", complete(t) ? "Edit" : "Add details");
+      b.type = "button"; b.onclick = () => openModal(i);
+      actions.append(b);
+      add(row, info, actions);
+      paxCard.append(row);
+    });
+
+    // Enrich sign-up prompt. The middleware hides it when the passenger is already
+    // an Enrich member (an Enrich number is filled in), because signing up again is pointless.
+    if (!hasEnrich()) {
+      const banner = el("div", "enrich-banner");
+      const lab = el("label");
+      const cb = el("input"); cb.type = "checkbox"; cb.id = "enrichSignup"; cb.checked = !!s0.enrich_signup;
+      cb.onchange = () => { MH.save({ enrich_signup: cb.checked }); };
+      const txt = el("span");
+      add(txt, el("b", "", "Not an Enrich member yet?"),
+        el("div", "", "I agree to quick sign up as an Enrich member."),
+        el("div", "muted small", "By agreeing, you will receive an email for your next step to signing up an Enrich account."));
+      add(lab, cb, txt);
+      banner.append(lab);
+      paxCard.append(banner);
+    } else {
+      const note = el("div", "member-note", "Enrich member recognised, so the sign-up prompt is hidden.");
+      paxCard.append(note);
+    }
+  }
+
+  function renderContact() {
+    empty(contactCard);
+    add(contactCard, el("h2", "", "Contact details"),
+      el("p", "muted small", "We send your booking confirmation and trip updates here."));
+    const email = el("input", "input"); email.type = "email"; email.id = "contactEmail"; email.value = contact.email;
+    email.setAttribute("autocomplete", "off");
+    const code = el("select", "input");
+    ["+60", "+65", "+66", "+61", "+81", "+44", "+852", "+62"].forEach(c => { const o = el("option", "", c); o.value = c; code.append(o); });
+    code.value = contact.phone_country;
+    const phone = el("input", "input"); phone.type = "tel"; phone.id = "contactPhone"; phone.value = contact.phone;
+    const f1 = el("label", "field", "Email address*"); f1.append(email);
+    const pc = el("label", "field", "Country code"); pc.append(code);
+    const pn = el("label", "field", "Mobile number*"); pn.append(phone);
+    const g = el("div"); g.style.cssText = "display:grid;grid-template-columns:130px 1fr;gap:14px;margin-top:14px";
+    add(g, pc, pn);
+    add(contactCard, f1, g);
+    let timer = null;
+    email.oninput = () => { contact.email = email.value; persist(); clearTimeout(timer); timer = setTimeout(checkEmail, 250); };
+    code.onchange = () => { contact.phone_country = code.value; persist(); };
+    phone.oninput = () => { contact.phone = phone.value; persist(); };
+  }
+
+  async function checkEmail() {
+    try { emailCheck = await MH.api("/detect-email", { email: contact.email }); } catch (e) { /* keep last */ }
+    renderPanel();
+  }
+
+  // ---------- modal like the real page ----------
+  function openModal(i) {
+    const t = travellers[i];
+    const back = el("div", "side-panel-back");
+    const m = el("div", "side-panel");
+    const close = el("button", "close", "×"); close.type = "button";
+    add(m, close, el("h2", "", slots[i].label));
+    const info = el("div", "info-banner");
+    add(info, el("i", "", "i"), el("span", "", "Special Assistance and Dietary requests can be made in the Extra Services page."));
+    m.append(info);
+    m.append(el("div", "sectionhead", "Personal Information"));
+    m.append(el("p", "muted small", "Enter your name as shown on your passport. If your name or your infant's name exceeds the character limit, shorten the given names using initials."));
+    const title = el("select", "input");
+    const blank = el("option", "", "Select title*"); blank.value = ""; title.append(blank);
+    TITLES[t.kind].forEach(x => { const o = el("option", "", x); o.value = x; title.append(o); });
+    title.value = t.title;
+    const first = el("input", "input"); first.placeholder = "First/Given and Middle name*"; first.value = t.first_name; first.id = "firstName";
+    const last = el("input", "input"); last.placeholder = "Last/Family name*"; last.value = t.last_name; last.id = "lastName";
+    const g = el("div", "grid2"); g.style.marginTop = "12px"; add(g, first, last);
+    add(m, title, g);
+
+    let prog = null, num = null;
+    if (t.kind === "adult") {
+      const head = el("div", "sectionhead", "Frequent flyer program (optional)");
+      m.append(head);
+      prog = el("select", "input");
+      [["none", "Frequent flyer program (optional)"], ["enrich", "Enrich (Malaysia Airlines)"], ["other", "Another airline's program"]].forEach(([v, tx]) => {
+        const o = el("option", "", tx); o.value = v; prog.append(o);
+      });
+      prog.value = t.ff_program;
+      num = el("input", "input"); num.placeholder = "Frequent flyer number"; num.value = t.ff_number; num.id = "ffNumber";
+      const g2 = el("div", "grid2"); add(g2, prog, num);
+      const clr = el("button", "linkbtn", "Clear"); clr.type = "button";
+      clr.onclick = () => { prog.value = "none"; num.value = ""; };
+      const clrRow = el("div"); clrRow.style.cssText = "text-align:right;margin-bottom:8px"; clrRow.append(clr);
+      add(m, clrRow, g2);
+    }
+    const save = el("button", "btn", "Save"); save.type = "button";
+    const foot = el("div", "modal-foot"); foot.append(save);
+    m.append(foot);
+    back.append(m);
+    document.body.append(back);
+
+    const ready = () => { save.disabled = !(title.value && first.value.trim() && last.value.trim()); };
+    [title, first, last].forEach(x => { x.oninput = ready; x.onchange = ready; });
+    ready();
+    const done = () => back.remove();
+    close.onclick = done;
+    back.onclick = (e) => { if (e.target === back) done(); };
+    save.onclick = () => {
+      t.title = title.value; t.first_name = first.value.trim(); t.last_name = last.value.trim();
+      if (prog) { t.ff_program = prog.value; t.ff_number = prog.value === "none" ? "" : num.value.trim(); }
+      persist();
+      // re-read the tier from the Enrich number so the demo panel updates
+      done(); renderPax(); renderSidebar();
+      if (contact.email) checkEmail(); else renderPanel();
+    };
+  }
+
+  // ---------- sidebar ----------
+  function legRow(box, when, leg) {
+    const r1 = el("div", "row"); r1.append(el("b", "", MH.fmtDate(when)));
+    const r2 = el("div", "row");
+    add(r2, el("span", "", leg.itinerary.depart_time + "  " + leg.itinerary.origin),
+         el("span", "", leg.itinerary.arrive_time + "  " + leg.itinerary.destination));
+    add(box, r1, r2, el("div", "muted small", MH.FARE_NAMES[leg.fare]));
+  }
+  function renderSidebar() {
+    empty(right);
+    const c = el("div", "card summary");
+    c.append(el("div", "label", "Total Price"));
+    c.append(el("div", "total", MH.money(MH.tripTotal(s0))));
+    c.append(el("h3", "", "Trip details"));
+    const box = el("div", "trip-box");
+    legRow(box, search.depart, s0.departing);
+    if (search.trip_type === "return" && s0.returning) legRow(box, search.return, s0.returning);
+    box.append(el("div", "muted small", MH.people(search)));
+    c.append(box);
+    const svc = el("button", "btn secondary block", "Extra Services"); svc.id = "continueBtn";
+    svc.onclick = () => onContinue("/ui/booking/extras.html");
+    const rev = el("button", "btn block", "Review and pay");
+    rev.onclick = () => onContinue("/ui/booking/review.html"); rev.style.marginTop = "10px";
+    add(c, svc, rev, errors);
+    right.append(c);
+  }
+
+  function onContinue(target) {
+    const msgs = [];
+    travellers.forEach((t, i) => { if (!complete(t)) msgs.push("Add the details for " + slots[i].label + "."); });
+    if (!emailCheck.valid) msgs.push("Enter a full email address, for example name@company.com.");
+    if (contact.phone.replace(/\D/g, "").length < 6) msgs.push("Enter a mobile number with at least 6 digits.");
+    empty(errors);
+    errors.classList.toggle("hidden", msgs.length === 0);
+    if (msgs.length) { errors.append(MH.list(msgs)); return; }
+    persist();
+    location.href = target || "/ui/booking/extras.html";
+  }
+
+  // ---------- demo panel ----------
+  const body = MH.panel("How this page works");
+  function renderPanel() {
+    empty(body);
+    const a = MH.section("What this page does");
+    a.append(MH.list([
+      "The 'Add details' form opens in a side panel, like the real page.",
+      "The contact email is the clue for work or personal travel. A work email means the trip is probably for business, so holiday promotions are hidden.",
+      "An Enrich (frequent flyer) number lets MH SmartOffer look up the member level. When a passenger already has an Enrich number, the 'sign up as an Enrich member' prompt is hidden, because it would be pointless.",
+      "The frequent flyer section also allows another airline's programme. We are not certain MAG reads other-airline numbers, so this is flagged as an open question for the mentor.",
+    ]));
+    const m = MH.section("Enrich sign-up prompt");
+    m.append(el("div", "", hasEnrich()
+      ? "This passenger already has an Enrich number, so the sign-up prompt is hidden."
+      : "No Enrich number yet, so the optional sign-up prompt is shown."));
+    const b = MH.section("Email check (live)");
+    const sentence = el("div", emailCheck.valid ? "ok" : "warn", emailCheck.sentence);
+    b.append(sentence);
+    if (emailCheck.valid) b.append(el("div", "muted", "Result: " + (emailCheck.email_type === "company" ? "work email" : "personal email") + "."));
+    add(body, a, m, b, MH.tools(() => { renderPax(); renderSidebar(); }));
+  }
+
+  renderPax(); renderContact(); renderSidebar();
+  if (contact.email) await checkEmail(); else renderPanel();
+})();
+</script>
+</body>
+</html>

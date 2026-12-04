@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extra services | Malaysia Airlines (demo imitation)</title>
+<link rel="stylesheet" href="/ui/booking/booking.css">
+</head>
+<body>
+<div id="mh-header"></div>
+<main class="page" id="app"></main>
+<script src="/ui/booking/booking.js"></script>
+<script>
+(async function () {
+  const { el, add, empty } = MH;
+  MH.frame("extras");
+  if (!MH.requireState(["search", "departing", "travellers", "contact"])) return;
+  const app = document.getElementById("app");
+  const left = el("div"), right = el("aside");
+  add(app, left, right);
+
+  let mode = MH.load().mode || "smart";   // "smart" = With MH SmartOffer, "current" = Current checkout
+  let data = null;
+  let freeze = null;   // fare-freeze decision
+  let allOpen = false;
+
+  const body = MH.panel("What MH SmartOffer sees");
+
+  async function loadDecision() {
+    const s = MH.load();
+    try {
+      // holds: [] so an add-on stays visible (as "Added") after the visitor adds it
+      data = await MH.decide(s, "booking", "web", { holds: [], group: mode === "smart" ? "treatment" : "control" });
+      freeze = await MH.fareFreezeDecide(s);
+    } catch (e) {
+      data = null;
+      empty(left);
+      const c = el("section", "card");
+      add(c, el("h1", "", "We could not load extra services"), el("p", "", e.message));
+      const a = el("a", "btn", "Back to passenger details"); a.href = "/ui/booking/passengers.html"; c.append(a);
+      left.append(c);
+      return;
+    }
+    render(); renderSidebar(); renderPanel();
+  }
+
+  function inCart(id) { return (MH.load().cart || []).some(c => c.offer_id === id); }
+  function toggleCart(card) {
+    const s = MH.load();
+    let cart = s.cart || [];
+    if (cart.some(c => c.offer_id === card.offer_id)) cart = cart.filter(c => c.offer_id !== card.offer_id);
+    else {
+      cart = cart.concat([{ offer_id: card.offer_id, title: card.title, price: MH.cartPrice(card), price_note: card.price_note, bundle: card.bundle }]);
+      MH.api("/events", { pnr_id: data.pnr_id, offer_id: card.offer_id, type: "clicked", stage: "booking", decision_id: data.decision_id }).catch(() => {});
+    }
+    MH.save({ cart });
+    render(); renderSidebar(); renderPanel();
+  }
+  async function dismiss(card) {
+    await MH.api("/events", { pnr_id: data.pnr_id, offer_id: card.offer_id, type: "dismissed", stage: "booking", decision_id: data.decision_id });
+    loadDecision();
+  }
+
+  function addonCard(card, isRec) {
+    const c = el("div", "addon" + (isRec ? " rec" : ""));
+    c.dataset.offer = card.offer_id;
+    if (card.image) { const im = MH.img(card.image); im.className = "addon-img"; c.append(im); }
+    c.append(el("h3", "", card.title));
+    c.append(el("div", "muted small", card.description));
+    if (isRec) {
+      c.append(el("div", "why", "Why we suggest this: " + card.reason));
+      if (card.promoted_after_stock_gate) c.append(el("div", "promo", "Shown because a better choice is sold out"));
+    }
+    const foot = el("div", "foot");
+    foot.append(MH.priceNode(card));
+    const actions = el("div"); actions.style.cssText = "display:flex;gap:12px;align-items:center";
+    if (isRec) {
+      const no = el("button", "linkbtn small", "Not interested"); no.type = "button"; no.onclick = () => dismiss(card);
+      actions.append(no);
+    }
+    const added = inCart(card.offer_id);
+    const plus = el("button", "plus" + (added ? " added" : ""), added ? "✓" : "+");
+    plus.type = "button"; plus.title = added ? "Remove from trip" : "Add to trip";
+    plus.setAttribute("aria-label", (added ? "Remove " : "Add ") + card.title);
+    plus.onclick = () => toggleCart(card);
+    actions.append(plus);
+    foot.append(actions);
+    c.append(foot);
+    return c;
+  }
+
+  function fareFreezeBar() {
+    if (mode !== "smart" || !freeze || !freeze.show) return null;
+    const s = MH.load();
+    const on = !!s.fare_freeze;
+    const card = el("section", "card");
+    const row = el("div", "fare-freeze");
+    const icon = el("div", "ff-icon", "\u29D6");
+    const body2 = el("div", "ff-body");
+    add(body2, el("h3", "", freeze.title));
+    const ul = el("ul");
+    const fare = MH.tripTotal(s);
+    const holdPrice = Math.round(fare * freeze.price_pct_of_fare / 100 * 100) / 100;
+    ul.append(el("li", "", "Pay " + MH.money(holdPrice) + " now to hold this booking for " + freeze.hold_hours + " hours"));
+    ul.append(el("li", "", "Pay the full fare of " + MH.money(fare) + " before the hold ends"));
+    body2.append(ul);
+    const toggle = el("label", "toggle");
+    const cb = el("input"); cb.type = "checkbox"; cb.id = "fareFreeze"; cb.checked = on;
+    cb.onchange = () => { MH.save({ fare_freeze: cb.checked }); renderSidebar(); renderPanel(); };
+    add(toggle, cb, el("span", "track"));
+    add(row, icon, body2, toggle);
+    card.append(row);
+    return card;
+  }
+
+  function render() {
+    empty(left);
+    const ff = fareFreezeBar();
+    if (ff) left.append(ff);
+    const head = el("section", "card");
+    add(head, el("h1", "", "Additional services"), el("p", "muted", "Add extras to your trip. You can also add them later."));
+    const sw = el("div", "switch");
+    [["smart", "With MH SmartOffer"], ["current", "Current checkout (same for everyone)"]].forEach(([v, t]) => {
+      const b = el("button", mode === v ? "on" : "", t); b.type = "button"; b.dataset.mode = v;
+      b.onclick = () => { mode = v; MH.save({ mode }); loadDecision(); };
+      sw.append(b);
+    });
+    head.append(sw);
+
+    if (mode === "smart" && data.hero.length) {
+      const t = el("div", "rec-title"); add(t, el("h2", "", "Recommended for you"), el("span", "pill", "MH SmartOffer"));
+      head.append(t);
+      const grid = el("div", "rec-grid");
+      data.hero.forEach(c => grid.append(addonCard(c, true)));
+      head.append(grid);
+    }
+    left.append(head);
+
+    const list = el("section", "card");
+    if (mode === "smart") {
+      const d = el("details", "alladdons");
+      if (allOpen || data.hero.length === 0) d.open = true;   // nothing recommended: show the full list
+      d.append(el("summary", "", "View all add-ons (" + data.drawer.length + ")"));
+      d.addEventListener("toggle", () => {
+        allOpen = d.open;
+        if (d.open && data.drawer[0]) MH.api("/events", { pnr_id: data.pnr_id, offer_id: data.drawer[0].offer_id, type: "drawer_opened", stage: "booking" }).catch(() => {});
+      });
+      const grid = el("div", "addon-grid"); grid.style.marginTop = "8px";
+      data.drawer.forEach(c => grid.append(addonCard(c, false)));
+      d.append(grid);
+      list.append(d);
+    } else {
+      list.append(el("h2", "", "All services"));
+      const grid = el("div", "addon-grid");
+      data.drawer.forEach(c => grid.append(addonCard(c, false)));
+      list.append(grid);
+    }
+    left.append(list);
+  }
+
+  function renderSidebar() {
+    empty(right);
+    const s = MH.load();
+    const c = el("div", "card summary");
+    const t = MH.cartTotals(s);
+    c.append(el("div", "label", "Total Price"));
+    c.append(el("div", "total", MH.money(MH.tripTotal(s) + t.sum)));
+    c.append(el("h3", "", "Your trip"));
+    const line = el("div", "cart-line");
+    add(line, el("span", "", MH.FARE_NAMES[s.departing.fare] + " · " + s.search.origin + " to " + s.search.destination), el("span", "", MH.money(MH.tripTotal(s))));
+    c.append(line);
+    (s.cart || []).forEach(it => {
+      const l = el("div", "cart-line");
+      add(l, el("span", "", it.title), el("span", "", it.price === null ? "TBC" : (it.price === 0 ? "Included" : MH.money(it.price))));
+      c.append(l);
+    });
+    if (s.fare_freeze && freeze && freeze.show) {
+      const l = el("div", "cart-line");
+      add(l, el("span", "", "Fare Freeze (" + freeze.hold_hours + "h hold)"), el("span", "", "pay now"));
+      c.append(l);
+    }
+    if (t.tbc) c.append(el("p", "small muted", t.tbc + " add-on" + (t.tbc > 1 ? "s have" : " has") + " a price to be confirmed, not counted in the total."));
+    const btn = el("button", "btn block", "Continue"); btn.id = "toReview";
+    btn.onclick = () => { location.href = "/ui/booking/review.html"; };
+    btn.style.marginTop = "14px";
+    c.append(btn);
+    right.append(c);
+  }
+
+  function renderPanel() {
+    empty(body);
+    const a = MH.section("What MH SmartOffer sees");
+    a.append(MH.list(data.explanations));
+
+    const b = MH.section(mode === "smart" ? "What it recommends and why" : "You are looking at today's checkout");
+    if (mode === "smart") {
+      if (data.hero.length) {
+        const items = data.hero.map(h => h.title + ": " + h.reason + "." + (h.promoted_after_stock_gate ? " (Moved up because a better choice is sold out.)" : ""));
+        b.append(MH.list(items));
+      } else b.append(el("div", "", "No recommendation right now. " + (data.quiet_reason || "")));
+    } else {
+      b.append(el("div", "", "Every passenger sees the same list in the same order, with nothing hidden and nothing recommended. Switch to With MH SmartOffer to compare."));
+    }
+
+    const c = MH.section("Hidden for this passenger");
+    if (mode === "smart" && data.suppressed.length) c.append(MH.list(data.suppressed.map(x => x.title + ": " + x.label + ".")));
+    else c.append(MH.note(mode === "smart" ? "Nothing is hidden for this passenger." : "Nothing is hidden in the current checkout."));
+
+    const d = MH.section("Sold-out items removed");
+    if (mode === "smart" && data.sold_out_items.length) d.append(MH.list(data.sold_out_items.map(x => x.title)));
+    else d.append(MH.note("Everything is in stock."));
+
+    const ff = MH.section("Fare Freeze");
+    if (mode === "smart" && freeze) {
+      ff.append(el("div", "", freeze.show ? freeze.reason : ("Not shown. " + freeze.reason)));
+    } else ff.append(MH.note("Fare Freeze is only decided when MH SmartOffer is on."));
+
+    add(body, a, b, c, d, ff, MH.tools(loadDecision));
+  }
+
+  await loadDecision();
+})();
+</script>
+</body>
+</html>

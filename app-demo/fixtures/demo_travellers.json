@@ -1,0 +1,101 @@
+{
+  "_note": "Presets for the booking demo. Picking one only FILLS THE FORM. Everything is fake: names, emails (.example is a reserved fake domain) and Enrich numbers. Dates are rules such as 'next weekday at least 20 days ahead'; the browser turns them into real dates. day_type is weekday (Mon-Thu) or friday.",
+  "travellers": [
+    {
+      "id": "corporate_day_trip",
+      "title": "Corporate day trip",
+      "blurb": "Kuala Lumpur to Singapore for a work meeting. Work email, travelling alone.",
+      "expected": "Work email, so no holiday promotion. Extra legroom while booking, lounge 1 day before flying.",
+      "form": {
+        "trip_type": "return", "origin": "KUL", "destination": "SIN",
+        "depart": { "min_days_ahead": 20, "day_type": "weekday" }, "stay_days": 1,
+        "adults": 1, "children": 0, "infants": 0, "fare": "value", "flight_id": null, "layover_hours": null
+      },
+      "travellers": [ { "kind": "adult", "title": "Mr", "first_name": "Alex", "last_name": "Demo", "ff_program": "enrich", "ff_number": "MH-DEMO-0001" } ],
+      "contact": { "email": "alex.demo@northwind-demo.example", "phone_country": "+60", "phone": "123456701" }
+    },
+    {
+      "id": "weekend_shopper",
+      "title": "Weekend shopper",
+      "blurb": "Kuala Lumpur to Bangkok, leaving on a Friday. Personal gmail.com address.",
+      "expected": "No recommendation while booking. 10kg baggage for the flight home, 1 day before flying.",
+      "form": {
+        "trip_type": "return", "origin": "KUL", "destination": "BKK",
+        "depart": { "min_days_ahead": 10, "day_type": "friday" }, "stay_days": 2,
+        "adults": 1, "children": 0, "infants": 0, "fare": "value", "flight_id": null, "layover_hours": null
+      },
+      "travellers": [ { "kind": "adult", "title": "Ms", "first_name": "Bella", "last_name": "Demo", "ff_program": "enrich", "ff_number": "MH-DEMO-0002" } ],
+      "contact": { "email": "bella.demo.travel@gmail.com", "phone_country": "+60", "phone": "123456702" }
+    },
+    {
+      "id": "klia_transit",
+      "title": "Transit at KLIA",
+      "blurb": "Sydney to Kota Kinabalu through Kuala Lumpur, with a 5-hour wait at KLIA.",
+      "expected": "A lounge pass is offered shortly before landing at KLIA.",
+      "form": {
+        "trip_type": "oneway", "origin": "SYD", "destination": "BKI",
+        "depart": { "min_days_ahead": 45, "day_type": "weekday" }, "stay_days": 0,
+        "adults": 1, "children": 0, "infants": 0, "fare": "value", "flight_id": null, "layover_hours": 5
+      },
+      "travellers": [ { "kind": "adult", "title": "Mr", "first_name": "Chris", "last_name": "Demo", "ff_program": "none", "ff_number": "" } ],
+      "contact": { "email": "chris.demo.transit@gmail.com", "phone_country": "+61", "phone": "412345703" }
+    },
+    {
+      "id": "sold_out_legroom",
+      "title": "Sold-out extra legroom",
+      "blurb": "Kuala Lumpur to Penang on flight MH1106, which has no extra legroom seats left.",
+      "expected": "Extra legroom is removed because it is sold out, and the next best picks take its place.",
+      "form": {
+        "trip_type": "return", "origin": "KUL", "destination": "PEN",
+        "depart": { "min_days_ahead": 7, "day_type": "weekday" }, "stay_days": 1,
+        "adults": 1, "children": 0, "infants": 0, "fare": "value", "flight_id": "MH1106", "layover_hours": null
+      },
+      "travellers": [ { "kind": "adult", "title": "Mrs", "first_name": "Dana", "last_name": "Demo", "ff_program": "enrich", "ff_number": "MH-DEMO-0004" } ],
+      "contact": { "email": "dana.demo@contoso-demo.example", "phone_country": "+60", "phone": "123456704" }
+    },
+    {
+      "id": "family_longhaul",
+      "title": "Family long-haul",
+      "blurb": "Two adults, a child and an infant flying Kuala Lumpur to Tokyo, booked well ahead.",
+      "expected": "Seats together and a discounted seat and baggage bundle. A gentle reminder 2 weeks before flying.",
+      "form": {
+        "trip_type": "return", "origin": "KUL", "destination": "NRT",
+        "depart": { "min_days_ahead": 120, "day_type": "friday" }, "stay_days": 9,
+        "adults": 2, "children": 1, "infants": 1, "fare": "value", "flight_id": null, "layover_hours": null
+      },
+      "travellers": [
+        { "kind": "adult", "title": "Mr", "first_name": "Evan", "last_name": "Demo", "ff_program": "enrich", "ff_number": "MH-DEMO-0005" },
+        { "kind": "adult", "title": "Mrs", "first_name": "Farah", "last_name": "Demo", "ff_program": "none", "ff_number": "" },
+        { "kind": "child", "title": "Miss", "first_name": "Gia", "last_name": "Demo", "ff_program": "none", "ff_number": "" },
+        { "kind": "infant", "title": "Master", "first_name": "Hugo", "last_name": "Demo", "ff_program": "none", "ff_number": "" }
+      ],
+      "contact": { "email": "evan.demo.family@gmail.com", "phone_country": "+60", "phone": "123456705" }
+    },
+    {
+      "id": "bundle_buyer",
+      "title": "Bundle buyer, then upgrade",
+      "blurb": "Kuala Lumpur to Tokyo for work. Buy the legroom and 15kg bundle, then see what happens before the trip.",
+      "expected": "Add the bundle on the extra services page. Three days before flying, the upgrade offer comes with an Enrich Points reward.",
+      "form": {
+        "trip_type": "return", "origin": "KUL", "destination": "NRT",
+        "depart": { "min_days_ahead": 30, "day_type": "weekday" }, "stay_days": 4,
+        "adults": 1, "children": 0, "infants": 0, "fare": "value", "flight_id": null, "layover_hours": null
+      },
+      "travellers": [ { "kind": "adult", "title": "Ms", "first_name": "Ivy", "last_name": "Demo", "ff_program": "enrich", "ff_number": "MH-DEMO-0006" } ],
+      "contact": { "email": "ivy.demo@fabrikam-demo.example", "phone_country": "+60", "phone": "123456706" }
+    },
+    {
+      "id": "enrich_gold",
+      "title": "Enrich Gold member",
+      "blurb": "Kuala Lumpur to Singapore. Work email. Holds an Enrich Gold number.",
+      "expected": "No lounge offer, because Gold members already have lounge access.",
+      "form": {
+        "trip_type": "return", "origin": "KUL", "destination": "SIN",
+        "depart": { "min_days_ahead": 25, "day_type": "weekday" }, "stay_days": 1,
+        "adults": 1, "children": 0, "infants": 0, "fare": "value", "flight_id": null, "layover_hours": null
+      },
+      "travellers": [ { "kind": "adult", "title": "Dr", "first_name": "Jamal", "last_name": "Demo", "ff_program": "enrich", "ff_number": "MH-DEMO-GOLD" } ],
+      "contact": { "email": "jamal.demo@adatum-demo.example", "phone_country": "+60", "phone": "123456707" }
+    }
+  ]
+}

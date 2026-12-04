@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MH SmartOffer demo (illustrative, mock data)</title>
+<style>
+  :root { --navy:#0d3b7a; --bg:#eef1f5; --line:#d3dbe8; --muted:#5d6b82; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:#1c2536; }
+  .banner { background:#ffcf5c; color:#3b2b00; text-align:center; font-size:13px; font-weight:600; padding:6px 10px; }
+  header { background:var(--navy); color:#fff; padding:26px 28px; }
+  header h1 { margin:0 0 6px; font-size:28px; }
+  header p { margin:0; max-width:760px; line-height:1.5; color:#dbe7fb; }
+  main { max-width:1000px; margin:24px auto; padding:0 20px; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:760px) { .cards { grid-template-columns:1fr; } }
+  .card { background:#fff; border-radius:18px; padding:22px; box-shadow:0 1px 3px rgba(16,24,40,.08); margin-bottom:18px; }
+  .card h2 { margin:0 0 8px; font-size:20px; }
+  .card p { color:var(--muted); line-height:1.5; margin:0 0 14px; }
+  a.btn { display:inline-block; background:var(--navy); color:#fff; border-radius:999px; padding:12px 24px; font-weight:700; text-decoration:none; }
+  a.btn.secondary { background:#fff; color:var(--navy); border:2px solid var(--navy); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  ol { line-height:1.7; margin:0; padding-left:20px; }
+  .small { font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="banner">Demo only. Illustrative, mock data. Not the real Malaysia Airlines website and not connected to any MAG system.</div>
+<header>
+  <h1>MH SmartOffer</h1>
+  <p>A small service that sits behind the booking pages. It reads what the passenger has told us, decides which one or two extras are worth showing, hides the ones that would be awkward or sold out, and chooses when to ask. This demo lets you try it.</p>
+</header>
+<main>
+  <div class="cards">
+    <section class="card">
+      <h2>Try a booking, step by step</h2>
+      <p>Six pages that look like the Malaysia Airlines booking journey: search, flights and fares, passenger details, extra services, review, and what happens before the trip. Pick a demo traveller or fill in your own details.</p>
+      <a class="btn" id="startBooking" href="/ui/booking/search.html">Start the booking demo</a>
+    </section>
+    <section class="card">
+      <h2>Compare side by side</h2>
+      <p>See the current checkout (the same list for everyone) next to the checkout with MH SmartOffer, for ready-made passengers and any point in the trip.</p>
+      <a class="btn secondary" href="/ui/compare.html">Open the comparison</a>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>How to read the demo</h2>
+    <ol>
+      <li>Start the booking demo and choose a demo traveller. The form fills itself in. You can change anything.</li>
+      <li>Click through the pages. On the <b>Extra services</b> page you will see <b>Recommended for you</b> and a list of <b>All add-ons</b>.</li>
+      <li>The dark <b>Demo panel</b> at the bottom of every page explains, in plain sentences, what MH SmartOffer noticed and why. Press <b>Hide panel</b> for clean screenshots of the imitated page.</li>
+      <li>At the end, open <b>What happens before the trip</b> to see the reminders at each moment.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Words used in the demo</h2>
+    <table>
+      <tr><th>You will see</th><th>What it means</th></tr>
+      <tr><td>Recommended for you</td><td>The one or two extras MH SmartOffer thinks fit this passenger best.</td></tr>
+      <tr><td>All add-ons</td><td>Every other extra. Nothing is taken away, it is only tucked into a list.</td></tr>
+      <tr><td>With MH SmartOffer / Current checkout (same for everyone)</td><td>The two sides of the comparison. In a real test, most passengers would get the first and a small group the second, to measure the difference.</td></tr>
+      <tr><td>Hidden for this passenger</td><td>An extra we did not show because it would be awkward or pointless for this person, for example baby options for someone travelling alone.</td></tr>
+      <tr><td>Sold-out items removed</td><td>Extras that cannot be bought on this flight. They are removed before choosing, so a recommendation is never something you cannot buy.</td></tr>
+      <tr><td>No recommendation right now</td><td>MH SmartOffer decided that nothing is worth showing at this moment. Holding back is on purpose.</td></tr>
+      <tr><td>Work email / personal email</td><td>An address on a company domain is treated as a work email. gmail.com, yahoo.com and similar are personal.</td></tr>
+      <tr><td>Short trip for work, Short weekend trip, Long trip for work, Long family trip, Transit at KLIA</td><td>The five kinds of passenger MH SmartOffer tells apart.</td></tr>
+      <tr><td>While booking, 3 days before flying, 1 day before flying, ...</td><td>The moments when MH SmartOffer can make an offer.</td></tr>
+      <tr><td>Enrich</td><td>The Malaysia Airlines frequent flyer programme.</td></tr>
+      <tr><td>KLIA</td><td>Kuala Lumpur International Airport.</td></tr>
+      <tr><td>MHupgrade</td><td>Paying to move to a higher cabin before you fly.</td></tr>
+      <tr><td>Journify</td><td>An airport ride service offered through Malaysia Aviation Group.</td></tr>
+    </table>
+    <p class="small">Prices marked "to be confirmed" have no source in our research yet. Flights, times and fares in the booking demo are made up, except one example taken from the real booking page.</p>
+  </section>
+
+  <p class="small">For the team: the technical API pages are at <a href="/docs">/docs</a>. The code walkthrough is in <code>app-demo/IMPLEMENTATION.md</code>.</p>
+</main>
+</body>
+</html>

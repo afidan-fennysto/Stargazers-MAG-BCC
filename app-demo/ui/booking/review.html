@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review and pay | Malaysia Airlines (demo imitation)</title>
+<link rel="stylesheet" href="/ui/booking/booking.css">
+</head>
+<body>
+<div id="mh-header"></div>
+<main class="page" id="app"></main>
+<script src="/ui/booking/booking.js"></script>
+<script>
+(async function () {
+  const { el, add, empty } = MH;
+  MH.frame("review");
+  if (!MH.requireState(["search", "departing", "travellers", "contact"])) return;
+  const app = document.getElementById("app");
+  const left = el("div"), right = el("aside");
+  add(app, left, right);
+  const body = MH.panel("How this page works");
+
+  let insurance = null;         // middleware decision
+  let insuranceChoice = (MH.load().insurance_choice) || "none";  // "none" | "yearly" | "per_trip"
+
+  function days(s) {
+    if (s.search.trip_type !== "return" || !s.search.return) return 1;
+    const d = (MH.parseIso(s.search.return) - MH.parseIso(s.search.depart)) / 86400000;
+    return Math.max(1, Math.round(d));
+  }
+  function insuranceCost(s) {
+    if (insuranceChoice === "none" || !insurance || !insurance.show) return 0;
+    return insurance.per_passenger_per_day_myr * MH.payingTravellers(s.search) * days(s);
+  }
+
+  async function loadInsurance() {
+    try { insurance = await MH.insuranceDecide(MH.load()); } catch (e) { insurance = null; }
+  }
+
+  function legBlock(title, when, leg) {
+    const wrap = el("div"); wrap.style.marginBottom = "8px";
+    add(wrap, el("div", "muted small", title + "  ·  " + MH.fmtDate(when)));
+    const f = leg.itinerary;
+    add(wrap, el("div", "", f.depart_time + " " + f.origin + "  →  " + f.arrive_time + " " + f.destination +
+      (f.arrive_day_offset ? " (+" + f.arrive_day_offset + ")" : "") + "  ·  " + (f.stops ? "1 stop via " + f.via : "Non-stop")));
+    add(wrap, el("div", "muted small", "Flight " + f.flight_numbers.join(" + ") + "  ·  " + MH.FARE_NAMES[leg.fare]));
+    return wrap;
+  }
+
+  function insuranceCard() {
+    const s = MH.load();
+    if (!insurance) return null;
+    const card = el("section", "insurance");
+    card.dataset.insurance = insurance.show ? "show" : "hide";
+    add(card, el("h2", "", "Travel insurance"));
+    if (!insurance.show) {
+      add(card, el("p", "muted", "MH SmartOffer did not add a travel insurance step for this passenger."),
+        el("p", "small muted", insurance.reason));
+      return card;
+    }
+    add(card, el("div", "", insurance.description));
+    const bens = el("div", "ins-benefits");
+    ["Cashless medical care cover", "Emergency medical expenses", "Emergency evacuation & repatriation",
+     "Trip delay & cancellation up to trip value", "Baggage & loss protection", "24-hour medical & travel assistance"]
+      .forEach(t => bens.append(el("div", "", "• " + t)));
+    card.append(bens);
+    const choices = el("div", "ins-choices");
+    const opts = [
+      ["none", "No thanks, I'm sufficiently covered", null],
+      ["per_trip", "Individual International Premier Travel Insurance", "Recommended"],
+      ["yearly", "Individual Int Premier Travel Takaful", "Recommended"],
+    ];
+    opts.forEach(([v, label, tag]) => {
+      const ch = el("div", "ins-choice" + (insuranceChoice === v ? " selected" : ""));
+      ch.dataset.choice = v;
+      add(ch, el("div", "", label));
+      if (v !== "none") ch.append(el("div", "", MH.money(insurance.per_passenger_per_day_myr) + " per passenger per day"));
+      if (tag) ch.append(el("div", "rec-tag", "\uD83D\uDC4D " + tag));
+      ch.onclick = () => { insuranceChoice = v; MH.save({ insurance_choice: v }); render(); renderPanel(); };
+      choices.append(ch);
+    });
+    card.append(choices);
+    return card;
+  }
+
+  function render() {
+    const s = MH.load();
+    empty(left); empty(right);
+
+    if (s.confirmed) {
+      const box = el("div", "confirm-box");
+      box.id = "confirmation";
+      add(box, el("div", "small muted", "Booking confirmed (demo, no payment was taken)"),
+        el("div", "ref", s.confirmed.ref),
+        el("p", "", "Your booking reference is above. A confirmation email would now go to " + s.contact.email + "."));
+      const row = el("div"); row.style.cssText = "display:flex;gap:12px;flex-wrap:wrap";
+      const a = el("a", "btn", "See what happens before the trip"); a.href = "/ui/booking/journey.html"; a.id = "toJourney";
+      const b = el("a", "btn secondary", "Start a new booking"); b.href = "/ui/booking/search.html"; b.onclick = () => MH.reset();
+      add(row, a, b); box.append(row);
+      left.append(box);
+    }
+
+    const ins = insuranceCard();
+    if (ins) left.append(ins);
+
+    const trip = el("section", "card");
+    add(trip, el("h1", "", "Review your booking"));
+    trip.append(legBlock("Departing flight", s.search.depart, s.departing));
+    if (s.search.trip_type === "return" && s.returning) trip.append(legBlock("Returning flight", s.search.return, s.returning));
+    left.append(trip);
+
+    const pax = el("section", "card");
+    pax.append(el("h3", "", "Passengers"));
+    s.travellers.forEach(t => pax.append(el("div", "", t.title + " " + t.first_name + " " + t.last_name + "  (" + t.kind + ")" + (t.ff_number ? "  ·  " + (t.ff_program === "enrich" ? "Enrich " : "FF ") + t.ff_number : ""))));
+    pax.append(el("h3", "", "Contact"));
+    pax.append(el("div", "", s.contact.email + "  ·  " + s.contact.phone_country + " " + s.contact.phone));
+    left.append(pax);
+
+    const extras = el("section", "card");
+    extras.append(el("h3", "", "Extra services"));
+    if ((s.cart || []).length) (s.cart).forEach(c => extras.append(el("div", "", c.title + "  ·  " + (c.price === null ? "price to be confirmed" : c.price === 0 ? "Included" : MH.money(c.price)))));
+    else extras.append(el("div", "muted", "No extra services added."));
+    if (s.fare_freeze) extras.append(el("div", "", "Fare Freeze: holding the price"));
+    left.append(extras);
+
+    const t = MH.cartTotals(s);
+    const insCost = insuranceCost(s);
+    const sum = el("div", "card summary");
+    add(sum, el("div", "label", "Total Price"), el("div", "total", MH.money(MH.tripTotal(s) + t.sum + insCost)));
+    const l1 = el("div", "cart-line"); add(l1, el("span", "", "Flights"), el("span", "", MH.money(MH.tripTotal(s)))); sum.append(l1);
+    const l2 = el("div", "cart-line"); add(l2, el("span", "", "Extra services"), el("span", "", MH.money(t.sum))); sum.append(l2);
+    if (insCost) { const l3 = el("div", "cart-line"); add(l3, el("span", "", "Travel insurance"), el("span", "", MH.money(insCost))); sum.append(l3); }
+    if (t.tbc) sum.append(el("p", "small muted", t.tbc + " add-on(s) with a price to be confirmed are not in this total."));
+    const pay = el("button", "btn block", s.confirmed ? "Paid (demo)" : "Continue to payment (demo)");
+    pay.id = "payBtn"; pay.disabled = !!s.confirmed; pay.style.marginTop = "14px";
+    pay.onclick = confirmBooking;
+    sum.append(pay);
+    const back = el("button", "btn secondary block", "Back"); back.style.marginTop = "10px";
+    back.onclick = () => { location.href = "/ui/booking/extras.html"; };
+    sum.append(back);
+    sum.append(el("p", "small muted", "No payment is taken. This is a demo."));
+    right.append(sum);
+  }
+
+  async function confirmBooking() {
+    const s = MH.load();
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let ref = "DM";
+    for (let i = 0; i < 4; i++) ref += letters[Math.floor(Math.random() * letters.length)];
+    try {
+      const d = await MH.decide(s, "booking", "web", { holds: [], preview: true });
+      await Promise.all((s.cart || []).map(c =>
+        MH.api("/events", { pnr_id: d.pnr_id, offer_id: c.offer_id, type: "bought", stage: "booking", decision_id: d.decision_id })));
+    } catch (e) { /* events are best effort in the demo */ }
+    MH.save({ confirmed: { ref } });
+    render(); renderPanel();
+    window.scrollTo(0, 0);
+  }
+
+  function renderPanel() {
+    empty(body);
+    const s = MH.load();
+    const a = MH.section("What this page does");
+    a.append(MH.list([
+      "The only recommendation here is travel insurance, and MH SmartOffer decides whether to show it.",
+      "It is offered to newer or occasional travellers, who are more likely to need cover.",
+      "It is hidden from frequent flyers (Gold and Platinum members), who are likely to already hold annual travel insurance, so showing it would be redundant.",
+      "Pressing Continue to payment takes no money. It only confirms the demo booking.",
+    ]));
+    const b = MH.section("Travel insurance decision");
+    if (insurance) {
+      b.append(el("div", insurance.show ? "ok" : "warn",
+        (insurance.show ? "Shown. " : "Hidden. ") + insurance.reason));
+    } else b.append(MH.note("No decision loaded."));
+    add(body, a, b, MH.tools(async () => { await loadInsurance(); render(); renderPanel(); }));
+  }
+
+  await loadInsurance();
+  render(); renderPanel();
+})();
+</script>
+</body>
+</html>

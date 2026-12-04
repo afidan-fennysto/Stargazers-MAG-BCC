@@ -1,3 +1,13 @@
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
 .DS_Store
+
+# Confidential: MAG BCC materials under NDA. Never commit.
+research/
+
+# MVP middleware (Python)
+app-demo/.venv/
+app-demo/out/
+__pycache__/
+*.pyc
+.pytest_cache/

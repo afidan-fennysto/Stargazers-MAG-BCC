@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare side by side | MH SmartOffer demo (illustrative, mock data)</title>
+<style>
+  :root { --navy:#0b2e5c; --blue:#1a5fb4; --bg:#eef1f5; --card:#fff; --muted:#667085; --hero:#e8f1ff; --warn:#fff4e0; --ok:#e7f6ec; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:var(--bg); color:#1d2433; }
+  header { background:var(--navy); color:#fff; padding:14px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header a { color:#cfe0ff; font-size:14px; margin-left:auto; }
+  .badge { background:#ffcf5c; color:#3b2b00; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; }
+  main { display:grid; grid-template-columns:280px 1fr; gap:20px; padding:20px 24px; max-width:1400px; margin:0 auto; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 10px; }
+  .panel { background:var(--card); border-radius:12px; padding:14px; box-shadow:0 1px 3px rgba(16,24,40,.08); margin-bottom:16px; }
+  .scenario { width:100%; text-align:left; border:2px solid transparent; background:#f6f8fb; border-radius:10px; padding:10px; margin-bottom:8px; cursor:pointer; font:inherit; }
+  .scenario.active { border-color:var(--blue); background:var(--hero); }
+  .scenario b { display:block; font-size:14px; }
+  .scenario span { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
+  .stages { display:flex; flex-wrap:wrap; gap:6px; }
+  .stage { border:1px solid #c9d3e3; background:#fff; border-radius:999px; padding:6px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .stage.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:1100px) { .cols { grid-template-columns:1fr; } }
+  .col-title { font-weight:700; margin-bottom:8px; }
+  .card { background:#fff; border:1px solid #dde3ee; border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .card h3 { margin:0 0 4px; font-size:15px; }
+  .card p { margin:0 0 6px; font-size:13px; color:var(--muted); }
+  .price { font-weight:700; font-size:14px; }
+  .price small { font-weight:400; color:var(--muted); }
+  .was { text-decoration:line-through; color:var(--muted); font-weight:400; margin-right:6px; }
+  .hero { background:var(--hero); border:2px solid var(--blue); }
+  .why { font-size:12px; color:#1d4b8f; margin-top:6px; }
+  .promoted { font-size:12px; color:#9a5b00; background:var(--warn); padding:2px 8px; border-radius:6px; display:inline-block; margin-top:6px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  button.link { background:none; border:none; color:var(--blue); cursor:pointer; font:inherit; font-size:12px; padding:0; }
+  .quiet { background:var(--ok); border:1px dashed #6bb27f; border-radius:12px; padding:12px; margin-bottom:10px; font-size:14px; }
+  details { margin-top:6px; }
+  summary { cursor:pointer; font-weight:600; color:var(--blue); padding:6px 0; }
+  .controls label { font-size:13px; display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .btn { border:1px solid var(--navy); background:#fff; color:var(--navy); border-radius:8px; padding:7px 12px; cursor:pointer; font:inherit; font-size:13px; margin:4px 4px 0 0; }
+  .btn.primary { background:var(--navy); color:#fff; }
+  ul.plain { margin:0; padding-left:18px; font-size:13px; }
+  ul.plain li { margin-bottom:4px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .footer-note { font-size:12px; color:var(--muted); padding:0 24px 24px; max-width:1400px; margin:0 auto; }
+  .emaillog { font-size:13px; }
+  .emaillog div { padding:4px 0; border-bottom:1px solid #eef1f5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MH SmartOffer: compare side by side</h1>
+  <span class="badge">Illustrative, mock data. Not a MAG system.</span>
+  <a href="/ui/index.html">Demo home</a>
+</header>
+
+<main>
+  <aside>
+    <div class="panel">
+      <h2>1. Pick a passenger</h2>
+      <div id="scenarios"></div>
+    </div>
+    <div class="panel controls">
+      <h2>2. Pick a moment in the trip</h2>
+      <div class="stages" id="stages"></div>
+      <label><input type="checkbox" id="soldout"> Extra legroom seats are sold out</label>
+      <div style="margin-top:10px">
+        <button class="btn" id="reset">Start again</button>
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="panel" id="expected"></div>
+
+    <div class="cols">
+      <div class="panel">
+        <div class="col-title">Current checkout (same for everyone)</div>
+        <div id="oldway"></div>
+      </div>
+      <div class="panel">
+        <div class="col-title">With MH SmartOffer</div>
+        <div id="smart"></div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="panel">
+        <h2>Why this result</h2>
+        <div id="why"></div>
+      </div>
+      <div class="panel">
+        <h2>Email reminders and the reminder limit</h2>
+        <p class="muted">Each click is one email reminder at the chosen moment. After 2 reminders for the same moment, the third is blocked so passengers are not spammed.</p>
+        <button class="btn primary" id="sendEmail">Send an email reminder</button>
+        <div class="emaillog" id="emaillog"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<p class="footer-note">
+  Passengers, bookings, stock and Enrich members are fake. Prices for the eight classic cards come from the public Malaysia Airlines
+  "Additional services" page. Offers marked "price to be confirmed" are named in our research but have no price in our sources.
+  The rules that decide what is recommended are team assumptions until the mentor confirms them.
+</p>
+
+<script>
+const state = { scenarios: [], stages: [], pnr: null, stage: "booking", emailCount: 0 };
+
+// Build DOM with textContent so nothing typed or returned is run as HTML.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+function money(v) { return "MYR " + v.toFixed(2); }
+
+function priceNode(card) {
+  const p = el("div", "price");
+  if (card.offer_price_myr !== null && card.offer_price_myr !== undefined) {
+    p.append(el("span", "was", money(card.from_myr)));
+    p.append(document.createTextNode(money(card.offer_price_myr) + " "));
+    p.append(el("small", "", "(" + card.discount_pct + "% bundle discount)"));
+  } else if (card.from_myr !== null) {
+    p.append(el("small", "", "From "));
+    p.append(document.createTextNode(money(card.from_myr)));
+  } else {
+    p.append(el("small", "", card.price_note === "Included" ? "Included" : "Price to be confirmed"));
+  }
+  return p;
+}
+function cardNode(card, isHero) {
+  const c = el("div", "card" + (isHero ? " hero" : ""));
+  const row = el("div", "row");
+  row.append(el("h3", "", card.title));
+  if (isHero) {
+    const x = el("button", "link", "Not interested");
+    x.onclick = () => dismiss(card.offer_id);
+    row.append(x);
+  }
+  c.append(row, el("p", "", card.description), priceNode(card));
+  if (isHero) {
+    c.append(el("div", "why", "Why: " + card.reason));
+    if (card.promoted_after_stock_gate) c.append(el("div", "promoted", "Shown because a better choice is sold out"));
+  }
+  return c;
+}
+
+function renderScenarios() {
+  const box = document.getElementById("scenarios");
+  box.replaceChildren();
+  state.scenarios.forEach(s => {
+    const b = el("button", "scenario" + (s.pnr_id === state.pnr ? " active" : ""));
+    b.append(el("b", "", s.title), el("span", "", s.blurb));
+    b.onclick = () => { state.pnr = s.pnr_id; state.emailCount = 0; document.getElementById("emaillog").replaceChildren(); refresh(); };
+    box.append(b);
+  });
+}
+function renderStages() {
+  const box = document.getElementById("stages");
+  box.replaceChildren();
+  state.stages.forEach(s => {
+    const b = el("button", "stage" + (s.id === state.stage ? " active" : ""), s.label);
+    b.title = s.description;
+    b.onclick = () => { state.stage = s.id; refresh(); };
+    box.append(b);
+  });
+}
+function renderExpected() {
+  const s = state.scenarios.find(x => x.pnr_id === state.pnr);
+  const box = document.getElementById("expected");
+  box.replaceChildren();
+  if (!s) return;
+  box.append(el("h2", "", "What the mentor brief expects"), el("div", "", s.expected));
+}
+function renderOldWay(r) {
+  const box = document.getElementById("oldway");
+  box.replaceChildren();
+  r.drawer.forEach(c => box.append(cardNode(c, false)));
+}
+function renderSmart(r) {
+  const box = document.getElementById("smart");
+  box.replaceChildren();
+  if (r.hero.length) {
+    box.append(el("h2", "", "Recommended for you"));
+    r.hero.forEach(c => box.append(cardNode(c, true)));
+  } else {
+    box.append(el("div", "quiet", "No recommendation right now. " + (r.quiet_reason || "")));
+  }
+  if (r.upgrade_reward) box.append(el("div", "quiet", "Upgrade reward: " + r.upgrade_reward.message));
+  const d = document.createElement("details");
+  d.append(el("summary", "", "View all add-ons (" + r.drawer.length + ")"));
+  d.addEventListener("toggle", () => { if (d.open) track("drawer_opened", r.drawer[0] && r.drawer[0].offer_id); });
+  r.drawer.forEach(c => d.append(cardNode(c, false)));
+  box.append(d);
+}
+function renderWhy(r) {
+  const box = document.getElementById("why");
+  box.replaceChildren();
+  const facts = el("ul", "plain");
+  r.explanations.forEach(t => facts.append(el("li", "", t)));
+  box.append(facts);
+  box.append(el("h2", "", "Hidden for this passenger"));
+  if (r.suppressed.length) {
+    const ul = el("ul", "plain");
+    r.suppressed.forEach(s => ul.append(el("li", "", s.title + ": " + s.label + ".")));
+    box.append(ul);
+  } else box.append(el("div", "muted", "Nothing hidden for this passenger."));
+  box.append(el("h2", "", "Sold-out items removed"));
+  if (r.sold_out_items.length) box.append(el("div", "muted", r.sold_out_items.map(x => x.title).join(", ")));
+  else box.append(el("div", "muted", "Everything is in stock."));
+}
+
+function stockOverride() { return document.getElementById("soldout").checked ? { extra_legroom: 0 } : {}; }
+
+async function refresh() {
+  renderScenarios(); renderStages(); renderExpected();
+  if (!state.pnr) return;
+  try {
+    const base = { pnr_id: state.pnr, channel: "web", stage: state.stage, stock_override: stockOverride() };
+    const [old, smart] = await Promise.all([
+      api("/decide", { ...base, force_group: "control" }),
+      api("/decide", { ...base, force_group: "treatment" }),
+    ]);
+    renderOldWay(old); renderSmart(smart); renderWhy(smart);
+    state.last = smart;
+  } catch (e) {
+    document.getElementById("smart").replaceChildren(el("div", "quiet", "Something went wrong: " + e.message));
+  }
+}
+async function dismiss(offerId) {
+  await api("/events", { pnr_id: state.pnr, offer_id: offerId, type: "dismissed", stage: state.stage,
+                          decision_id: state.last && state.last.decision_id });
+  refresh();
+}
+function track(type, offerId) {
+  if (!offerId) return;
+  api("/events", { pnr_id: state.pnr, offer_id: offerId, type }).catch(() => {});
+}
+async function sendEmail() {
+  if (!state.pnr) return;
+  const log = document.getElementById("emaillog");
+  state.emailCount += 1;
+  try {
+    const r = await api("/decide", { pnr_id: state.pnr, channel: "email", stage: state.stage,
+                                     stock_override: stockOverride(), force_group: "treatment" });
+    const label = (state.stages.find(s => s.id === state.stage) || {}).label || state.stage;
+    log.prepend(el("div", "", "Reminder " + state.emailCount + " (" + label + "): " +
+      (r.hero.length ? "sent: " + r.hero.map(h => h.title).join(" + ") : "not sent. " + r.quiet_reason)));
+  } catch (e) { log.prepend(el("div", "", "Something went wrong: " + e.message)); }
+}
+
+document.getElementById("soldout").onchange = refresh;
+document.getElementById("sendEmail").onclick = sendEmail;
+document.getElementById("reset").onclick = async () => {
+  await api("/reset", {});
+  state.emailCount = 0;
+  document.getElementById("emaillog").replaceChildren();
+  refresh();
+};
+
+(async function init() {
+  state.scenarios = await api("/scenarios");
+  state.stages = await api("/stages");
+  state.pnr = state.scenarios[0].pnr_id;
+  refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage booking | Malaysia Airlines (demo imitation)</title>
+<link rel="stylesheet" href="/ui/booking/booking.css">
+</head>
+<body>
+<div id="mh-header"></div>
+<main class="page single" id="app"></main>
+<script src="/ui/booking/booking.js"></script>
+<script>
+(async function () {
+  const { el, add, empty } = MH;
+  MH.frame(null);
+  const app = document.getElementById("app");
+  const s0 = MH.load();
+  if (!s0.search || !s0.departing || !s0.confirmed) {
+    const c = el("section", "card");
+    add(c, el("h1", "", "Finish a booking first"), el("p", "", "This page shows what happens after a booking is made, so it needs a confirmed demo booking."));
+    const a = el("a", "btn", "Start a booking"); a.href = "/ui/booking/search.html"; c.append(a);
+    app.append(c);
+    return;
+  }
+  const body = MH.panel("How this page works");
+  const stages = await MH.api("/stages");
+  const airports = {};
+  (await MH.api("/travel/airports")).forEach(a => airports[a.code] = a.city);
+  let results = [];
+
+  function head() {
+    const s = MH.load();
+    const f = s.departing.itinerary;
+    const c = el("section", "card");
+    add(c, el("div", "small muted", "Manage booking"),
+      el("h1", "", "Booking " + s.confirmed.ref),
+      el("div", "", airports[s.search.origin] + " to " + airports[s.search.destination] + "  ·  " + MH.fmtDate(s.search.depart) + "  ·  Flight " + f.flight_numbers.join(" + ")),
+      el("div", "muted", MH.people(s.search) + "  ·  " + MH.FARE_NAMES[s.departing.fare]));
+    const bought = (s.cart || []).map(x => x.title);
+    c.append(el("div", "muted small", bought.length ? "Add-ons bought: " + bought.join(", ") : "No add-ons bought yet."));
+    return c;
+  }
+
+  function priceText(h) {
+    if (h.offer_price_myr !== null && h.offer_price_myr !== undefined) return MH.money(h.offer_price_myr) + " (" + h.discount_pct + "% bundle discount)";
+    if (h.from_myr !== null && h.from_myr !== undefined) return "From " + MH.money(h.from_myr);
+    return "Price to be confirmed";
+  }
+  function miniCards(r) {
+    const wrap = el("div");
+    r.hero.forEach(h => {
+      const m = el("div", "mini");
+      add(m, el("div", "t", h.title), el("div", "small", h.reason), el("div", "small muted", priceText(h)));
+      wrap.append(m);
+    });
+    return wrap;
+  }
+
+  function moment(stage, web, mail, city) {
+    const off = !web.stage_applies;
+    const c = el("section", "moment" + (off ? " off" : ""));
+    c.dataset.stage = stage.id;
+    const h = el("div", "mhead");
+    add(h, el("span", "when", stage.label), el("span", "small muted", stage.description));
+    c.append(h);
+    const cols = el("div", "cols");
+
+    const w = el("div", "chan");
+    w.append(el("div", "chan-title", "On the website (Manage booking)"));
+    if (web.hero.length) {
+      w.append(miniCards(web));
+      w.append(el("div", "small muted", "Everything else stays under “View all add-ons”."));
+    } else w.append(el("div", "quiet-note", "No recommendation right now. " + (web.quiet_reason || "")));
+    if (web.upgrade_reward) w.append(el("div", "reward", "Upgrade reward: " + web.upgrade_reward.message));
+
+    const m = el("div", "chan");
+    m.append(el("div", "chan-title", "In an email (preview, nothing is sent)"));
+    if (mail.hero.length) {
+      const e = el("div", "email");
+      e.append(el("div", "subject", "Subject: Your trip to " + city + ": " + mail.hero[0].title));
+      mail.hero.forEach(h => e.append(el("div", "small", "• " + h.title + ". " + h.reason + ".")));
+      m.append(e);
+    } else m.append(el("div", "quiet-note", "No email is sent. " + (mail.quiet_reason || "")));
+    add(cols, w, m);
+    c.append(cols);
+    return c;
+  }
+
+  function render() {
+    empty(app);
+    app.append(head());
+    const t = el("section", "card");
+    add(t, el("h2", "", "What the passenger sees before the trip"),
+      el("p", "muted", "Each box is one moment before or during the trip. The website column is what the passenger would see in Manage booking. The email column is the reminder MH SmartOffer would send. When nothing fits, nothing is shown or sent."));
+    app.append(t);
+    const tl = el("div", "timeline");
+    const city = airports[MH.load().search.destination];
+    results.forEach(r => tl.append(moment(r.stage, r.web, r.mail, city)));
+    app.append(tl);
+  }
+
+  async function load() {
+    const s = MH.load();
+    const holds = (s.cart || []).map(c => c.offer_id);
+    results = await Promise.all(stages.map(async stage => ({
+      stage,
+      web: await MH.decide(s, stage.id, "web", { holds, preview: true }),
+      mail: await MH.decide(s, stage.id, "email", { holds, preview: true }),
+    })));
+    render(); renderPanel();
+  }
+
+  function renderPanel() {
+    empty(body);
+    const first = results[0].web;
+    const a = MH.section("What MH SmartOffer sees");
+    a.append(MH.list(first.explanations));
+    const b = MH.section("What this page shows");
+    b.append(MH.list([
+      "The same passenger is checked at six moments. Each moment has its own rules, for example upgrade offers three days before flying and a lounge pass before landing at KLIA.",
+      "Some moments do not apply to everyone. They are shown faded, with the reason.",
+      "In a real rollout, no more than 2 email reminders would go out for each moment, and an offer the passenger closed would not come back.",
+      "Add-ons bought during booking are not offered again. If the passenger bought a bundle and then gets an upgrade offer, they see an Enrich Points reward instead of losing the bundle.",
+    ]));
+    add(body, a, b, MH.tools(load));
+  }
+  await load();
+})();
+</script>
+</body>
+</html>

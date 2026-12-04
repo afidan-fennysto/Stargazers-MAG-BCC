@@ -39,3 +39,22 @@ Needs a work or school Microsoft account (personal Gmail/Outlook accounts can't 
 5. **Table:** all 8 metrics MAG's data team tracks, per group
 
 KPIs use `AVERAGE` across segments, so they never add up across rows. Profit cards show one scenario at a time.
+
+## MH SmartOffer MVP middleware (prototype)
+
+A small working middleware that ranks and times ancillary offers on **fake data**. It supports the proposal and the demo. It does not connect to any MAG system.
+
+| Path | What it is |
+|---|---|
+| `app-demo/` | The MVP: decision logic, mock data, demo page, tests |
+| `app-demo/IMPLEMENTATION.md` | **Start here** to read and change the code |
+| `app-demo/FINALS.md` | What is a placeholder until (and if) we reach the finals |
+| `.kiro/specs/mh-smartoffer/` | The spec: requirements, design, tasks, and `mentor-guidance.md` |
+
+Run it (Windows, from the `app-demo` folder): `setup.cmd` once, then `run.cmd`, then open http://127.0.0.1:8000. Run the tests with `test.cmd`.
+
+The landing page leads to the **booking demo**, six pages that imitate the Malaysia Airlines booking journey (pick a demo traveller or type your own details), and a **side-by-side comparison** of the current checkout with MH SmartOffer.
+
+### Confidentiality
+
+`research/` is Private & Confidential under the MAG NDA. It is listed in `.gitignore` and must never be committed or shared outside the team and MAG.

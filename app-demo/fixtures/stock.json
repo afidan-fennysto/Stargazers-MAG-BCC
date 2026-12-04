@@ -1,0 +1,7 @@
+{
+  "_note": "Fake live-stock numbers. In the finals this is live Altea seat and lounge inventory. A key that is missing everywhere is treated as plenty in stock.",
+  "default": { "extra_legroom": 6, "preferred_seat": 20, "golden_lounge": 50 },
+  "flights": {
+    "MH1106": { "extra_legroom": 0 }
+  }
+}

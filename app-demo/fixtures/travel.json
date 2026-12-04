@@ -1,0 +1,46 @@
+{
+  "_note": "ILLUSTRATIVE flight schedule and fares for the booking demo. Every airport, flight number, time and price is made up for the demo, except the Alor Setar example (flight MH1205, Economy from MYR 164.28, Business from MYR 630.84, 1 seat left) which comes from the public booking page in the research screenshots. Fare family price steps (Basic +21.60, Flex +97.20) also come from that screenshot and are reused on every route. utc_offset is the local time difference from UTC (December).",
+  "hub": "KUL",
+  "layover_default_hours": 5,
+  "fare_steps": { "value": 0.0, "basic": 21.60, "flex": 97.20 },
+  "airports": [
+    { "code": "KUL", "city": "Kuala Lumpur", "name": "Kuala Lumpur International Airport (KLIA)", "country": "Malaysia", "utc_offset": 8 },
+    { "code": "SIN", "city": "Singapore", "name": "Singapore Changi", "country": "Singapore", "utc_offset": 8 },
+    { "code": "BKK", "city": "Bangkok", "name": "Bangkok Suvarnabhumi", "country": "Thailand", "utc_offset": 7 },
+    { "code": "PEN", "city": "Penang", "name": "Penang International", "country": "Malaysia", "utc_offset": 8 },
+    { "code": "AOR", "city": "Alor Setar", "name": "Sultan Abdul Halim", "country": "Malaysia", "utc_offset": 8 },
+    { "code": "BKI", "city": "Kota Kinabalu", "name": "Kota Kinabalu International", "country": "Malaysia", "utc_offset": 8 },
+    { "code": "NRT", "city": "Tokyo", "name": "Tokyo Narita", "country": "Japan", "utc_offset": 9 },
+    { "code": "SYD", "city": "Sydney", "name": "Sydney Kingsford Smith", "country": "Australia", "utc_offset": 11 },
+    { "code": "HKG", "city": "Hong Kong", "name": "Hong Kong International", "country": "Hong Kong", "utc_offset": 8 },
+    { "code": "DPS", "city": "Bali", "name": "Bali Ngurah Rai", "country": "Indonesia", "utc_offset": 8 },
+    { "code": "LHR", "city": "London", "name": "London Heathrow", "country": "United Kingdom", "utc_offset": 0 }
+  ],
+  "routes": {
+    "SIN": { "hours": 1.2, "economy_myr": 289.00, "business_myr": 980.00, "flights": [
+      { "from_kul_id": "MH603", "from_kul_depart": "07:30", "to_kul_id": "MH604", "to_kul_depart": "10:15", "seats_left": 9 },
+      { "from_kul_id": "MH607", "from_kul_depart": "17:45", "to_kul_id": "MH608", "to_kul_depart": "20:30", "seats_left": 4 } ] },
+    "BKK": { "hours": 2.4, "economy_myr": 359.00, "business_myr": 1290.00, "flights": [
+      { "from_kul_id": "MH780", "from_kul_depart": "09:20", "to_kul_id": "MH781", "to_kul_depart": "13:00", "seats_left": 7 },
+      { "from_kul_id": "MH784", "from_kul_depart": "19:10", "to_kul_id": "MH785", "to_kul_depart": "22:30", "seats_left": 3 } ] },
+    "PEN": { "hours": 1.0, "economy_myr": 149.00, "business_myr": 540.00, "flights": [
+      { "from_kul_id": "MH1104", "from_kul_depart": "08:00", "to_kul_id": "MH1105", "to_kul_depart": "10:00", "seats_left": 8 },
+      { "from_kul_id": "MH1106", "from_kul_depart": "13:30", "to_kul_id": "MH1107", "to_kul_depart": "15:30", "seats_left": 5 } ] },
+    "AOR": { "hours": 1.25, "economy_myr": 164.28, "business_myr": 630.84, "flights": [
+      { "from_kul_id": "MH1206", "from_kul_depart": "12:30", "to_kul_id": "MH1205", "to_kul_depart": "09:10", "seats_left": 1 } ] },
+    "BKI": { "hours": 2.6, "economy_myr": 429.00, "business_myr": 1450.00, "flights": [
+      { "from_kul_id": "MH2605", "from_kul_depart": "07:00", "to_kul_id": "MH2606", "to_kul_depart": "10:00", "seats_left": 6 },
+      { "from_kul_id": "MH2609", "from_kul_depart": "14:00", "to_kul_id": "MH2610", "to_kul_depart": "17:00", "seats_left": 9 } ] },
+    "NRT": { "hours": 7.0, "economy_myr": 1799.00, "business_myr": 6890.00, "flights": [
+      { "from_kul_id": "MH88", "from_kul_depart": "23:40", "to_kul_id": "MH89", "to_kul_depart": "18:00", "seats_left": 6 },
+      { "from_kul_id": "MH52", "from_kul_depart": "09:15", "to_kul_id": "MH53", "to_kul_depart": "22:00", "seats_left": 2 } ] },
+    "SYD": { "hours": 8.0, "economy_myr": 1650.00, "business_myr": 6200.00, "flights": [
+      { "from_kul_id": "MH123", "from_kul_depart": "00:10", "to_kul_id": "MH122", "to_kul_depart": "10:30", "seats_left": 5 } ] },
+    "HKG": { "hours": 4.5, "economy_myr": 899.00, "business_myr": 3100.00, "flights": [
+      { "from_kul_id": "MH786", "from_kul_depart": "08:10", "to_kul_id": "MH787", "to_kul_depart": "12:00", "seats_left": 8 } ] },
+    "DPS": { "hours": 3.0, "economy_myr": 599.00, "business_myr": 1980.00, "flights": [
+      { "from_kul_id": "MH850", "from_kul_depart": "10:40", "to_kul_id": "MH851", "to_kul_depart": "13:20", "seats_left": 6 } ] },
+    "LHR": { "hours": 13.0, "economy_myr": 3100.00, "business_myr": 9800.00, "flights": [
+      { "from_kul_id": "MH2", "from_kul_depart": "23:55", "to_kul_id": "MH1", "to_kul_depart": "11:35", "seats_left": 3 } ] }
+  }
+}
