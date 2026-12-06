@@ -364,6 +364,35 @@ def test_flight_popup_never_errors_mid_flow(page, base):
     assert not errors, f"/flight-popup returned errors: {errors}"
 
 
+# ---------------------------------------------------------------- meeting features
+def test_business_opens_into_two_subfares(page, base):
+    # M8 (illustrative): Business now opens into Business Saver and Business Flex,
+    # the same way Economy opens into Value, Basic and Flex.
+    pick_preset(page, base, "corporate_day_trip")
+    page.click("button[type=submit]")
+    page.wait_for_url("**/departing.html")
+    page.wait_for_selector(".flight")
+    page.click(".flight .fare-box:has-text('Business')")
+    page.wait_for_selector('.fare-card[data-fare="business_saver"]')
+    assert page.locator('.fare-card[data-fare="business_flex"]').count() == 1
+    text = page.inner_text(".fare-panel")
+    assert "Business Saver" in text and "Business Flex" in text
+    shot(page, "pages", "business-subfares")
+    assert_plain(page)
+
+
+def test_weekend_shopper_sees_a_soft_option_not_a_blank_page(page, base):
+    # M5/M10: the booking stage is deliberately quiet for a weekend shopper, but
+    # the web demo shows one gentle "available, not a priority" option so it does
+    # not look broken.
+    run_to_extras(page, base, "weekend_shopper")
+    page.wait_for_selector(".addon.rec")
+    assert "not a priority" in page.inner_text(".addon.rec").lower()
+    # the demo panel lists the passenger's feature tags
+    assert "described by" in panel_text(page).lower()
+    assert_plain(page)
+
+
 def test_landing_page_and_compare_use_plain_words(page, base):
     page.goto(base + "/")
     assert "Illustrative, mock data" in page.inner_text("body")

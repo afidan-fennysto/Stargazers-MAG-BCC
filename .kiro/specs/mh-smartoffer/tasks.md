@@ -1,6 +1,6 @@
 # Implementation Plan: MH SmartOffer
 
-Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM**. Each phase should end with a checkpoint the whole team can review. Owners follow the team guide: Raif (mentor and pitch), Afi and Alif (prototype), Zetty (numbers and dashboard), Aleeya (research and slides).
+Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM** (confirmed 2026-12-05; internal target: finish by 8 December). Each phase should end with a checkpoint the whole team can review. Owners follow the team guide: Raif (mentor and pitch), Afi and Alif (prototype), Zetty (numbers and dashboard), Aleeya (research and slides).
 
 - [ ] 1. Protect materials and settle conflicts
   - [x] 1.1 Add `research/` to `.gitignore` and confirm `git status` no longer lists it
@@ -80,7 +80,7 @@ Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM**. Each phas
     - _Requirements: 7.11, 15.3_
   - [ ] 3A.2 Add the "MVP versus finals" table to the proposal appendix and the matching phases to the roadmap slide
     - _Requirements: 15.2, 15.5_
-  - [x] 3A.3 Write a short `FINALS.md` listing, per placeholder, what must be built, what MAG access it needs, and the open questions for the mentor
+  - [x] 3A.3 Write a short `docs/FINALS.md` listing, per placeholder, what must be built, what MAG access it needs, and the open questions for the mentor
     - _Requirements: 15.2, 15.3_
   - [ ] 3A.4 Do not start any FINALS implementation until the team confirms it was selected
     - _Requirements: 15.4_
@@ -110,7 +110,7 @@ Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM**. Each phas
     - _Requirements: 17.1, 17.2, 17.6_
   - [x] 3B.12 Run the whole flow in a real browser (Edge via Playwright) for every preset, check key text, and save screenshots for the report to `app-demo/out/screenshots/`
     - _Requirements: 16.1, 16.2, 16.9, 16.12_
-  - [x] 3B.13 Update `IMPLEMENTATION.md`, add the new assumptions to the mentor file (Section 4), update the README
+  - [x] 3B.13 Update the code walkthrough (now `docs/CHANGELOG.md`), add the new assumptions to the mentor file (Section 4), update the README
     - _Requirements: 14.8_
   - [ ] 3B.14 Team click-through of the booking demo in a browser; report anything confusing in the wording
     - _Requirements: 17.1, 17.5_
@@ -136,6 +136,44 @@ Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM**. Each phas
     - _Requirements: 18.3, 18.10_
   - [ ] 3C.10 Ask the mentor Q9 (is the email a good work-trip signal, and what else can be read) and Q11 (does MAG read another airline's frequent flyer number)
     - _Requirements: 18.7_
+
+- [x] 3D. 2026-12-03 mentor-review features (M4..M20). Built and tested 2026-12-05. Confirmed items are real; blocked items are illustrative placeholders clearly labelled subject to the mentor's answers. Changelog in `mentor-guidance.md` Section 5
+  - [x] 3D.1 Features and multi-category (M4/M15, real): `derive_features()` in `context_filter.py`; segment derived from features; `feature_names` in `rules.json`; `features` list in the `/decide` response and the extras demo panel
+    - _Requirements: 4.2, 4.9_
+  - [x] 3D.2 Soft fallback (M5/M10, real): `engine._soft_fallback()` shows one gentle "available, not a priority" card on pull channels when a stage applies but nothing scores high; push channels stay silent; `soft_fallback` in `rules.json`; extras page label
+    - _Requirements: 5.6a_
+  - [x] 3D.3 Child offers (M11, illustrative): `child_meal`, `child_baggage` in `offers.json`; `has_child` feature; S4 ranking; `no_child_offers_without_child` suppression
+    - _Requirements: 5.10_
+  - [x] 3D.4 Group offers (M16, illustrative): `group_offers` in `rules.json`; group overlay in `ranker.py`
+    - _Requirements: 5.11_
+  - [x] 3D.5 "Cannot be fulfilled" suppression (M16/M17, illustrative): `fulfilment` block in `rules.json`; partner-destination and nearly-full-flight suppression in `context_filter.py`; `full_flight` feature
+    - _Requirements: 4.8_
+  - [x] 3D.6 Business sub-fares (M8, illustrative): `business_steps` in `travel.json`; `business_fares` in `travel.py`; Business Saver / Business Flex in `flightpage.js`; `business_saver`/`business_flex` in `booking_adapter.py`
+    - _Requirements: 18.2_
+  - [x] 3D.7 Fare Freeze rule tightened (M9, illustrative): `fare_freeze.show_fares` in `rules.json`; fare check in `moments.py`
+    - _Requirements: 18.9_
+  - [x] 3D.8 Extra delivery channels (M20, illustrative): WhatsApp, SMS, push added to `push_channels`; `channel_names` in `rules.json`
+    - _Requirements: 5.6_
+  - [x] 3D.9 Tests: `tests/test_meeting_features.py` (18 tests) plus two browser checks; existing tests updated for the soft-fallback behaviour; `test.cmd` (163) and `e2e.cmd` (21) green
+    - _Requirements: 11.11_
+  - [x] 3D.10 Docs: `mentor-guidance.md` statuses and assumptions (A32..A37) updated with a changelog (Section 5); requirements and design updated
+    - _Requirements: 14.1, 14.8_
+  - [x] 3D.11 Reorganise the app-demo docs into `app-demo/docs/`: `IMPLEMENTATION.md` reworked into `CHANGELOG.md` (feature guide + dated changelog), `FLOWCHART.md` and `FINALS.md` moved and revised; all links updated (README, steering, design, code comments, landing page)
+    - _Requirements: 14.8_
+  - [ ] 3D.12 Send the mentor the open questions behind the illustrative placeholders: Q19 (Business sub-fares), Q20 (Fare Freeze rule), Q23 (child offers), Q25 (group offers), Q26/Q27/Q28 (fulfilment: partner list, capacity), Q30 (channels/consent), and Q15/Q16 (feature set, reporting unit). Replace the placeholders with his answers
+    - _Requirements: 14.3, 14.4_
+
+- [x] 3E. Judge-review hardening (built 2026-12-06). Five questions a MAG commercial lead / judge would ask, turned into fixes. Each is config-driven and clearly labelled illustrative
+  - [x] 3E.1 "Show the counterfactual, not the feature." The compare view now shows a running revenue tally: Current checkout vs With MH SmartOffer for the same passenger, with the per-passenger delta, from an illustrative attach-rate assumption in `rules.json`
+    - _Requirements: 8.2, 11.2_
+  - [x] 3E.2 "Where did +3.5pp come from?" The lift and attach numbers are labelled an assumption to be validated by the pilot, not a forecast, wherever they surface (compare view tally note, `demo_economics` config comment)
+    - _Requirements: 1.6, 8.5_
+  - [x] 3E.3 "What does correct silence look like, and your false-positive story?" The compare view marks a deliberately-quiet result as a correct decision, and the soft fallback is relabelled a demo-only affordance (not a production push)
+    - _Requirements: 5.6a, 6.7_
+  - [x] 3E.4 "Email as a work-trip signal is weak." The demo panel names the email proxy as a weak signal and lists the stronger signals a real system would use (corporate booking code, Enrich corporate tier, fare class)
+    - _Requirements: 16.8, 18.7_
+  - [x] 3E.5 "One success metric and one guardrail, not eight KPIs." The compare view names the one success metric (incremental ancillary RM per passenger vs Control) and the two guardrails (CSI not below 84%, refund rate not above Control); the eight stay as supporting
+    - _Requirements: 9.4, 9.6_
 
 - [ ] 4. Research and benchmarking (Aleeya)
   - [ ] 4.1 Capture current Malaysia Airlines checkout screens (already have the two "Additional services" screenshots) and note what is static

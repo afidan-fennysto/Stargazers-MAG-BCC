@@ -47,7 +47,7 @@ Rules:
 - Outside systems are reached only through the ports in `ports/interfaces.py`. Mock adapters live in `ports/mock.py`. FINALS stubs raise `NotImplementedError("FINALS")`.
 - Every behaviour change needs a test. Run `app-demo/test.cmd` before saying work is done.
 - Use `.cmd` scripts, not `.ps1`: PowerShell's execution policy blocks unsigned scripts on this machine.
-- Keep `app-demo/IMPLEMENTATION.md` accurate when behaviour, files, or config keys change.
+- Keep `app-demo/docs/CHANGELOG.md` (the feature guide and changelog) accurate when behaviour, files, or config keys change. `app-demo/docs/` also holds `FLOWCHART.md` and `FINALS.md`.
 - Anything a visitor can read (pages, messages, labels) is written in plain language. No internal codes (S1 to S5, T-72h, PNR), no jargon (hero, drawer, Treatment, Control, quiet). `e2e.cmd` fails if one appears. Explain product and place names (Enrich, MHupgrade, Journify, KLIA) the first time.
 - After changing a page, run `e2e.cmd` (needs Edge and `requirements-e2e.txt`) and look at the screenshots in `app-demo/out/screenshots/`.
 

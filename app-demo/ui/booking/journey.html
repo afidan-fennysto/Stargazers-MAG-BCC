@@ -8,7 +8,7 @@
 </head>
 <body>
 <div id="mh-header"></div>
-<main class="page single" id="app"></main>
+<main class="page single wide" id="app"></main>
 <script src="/ui/booking/booking.js"></script>
 <script>
 (async function () {
@@ -57,32 +57,67 @@
     return wrap;
   }
 
-  function moment(stage, web, mail, city) {
+  function chanTitle(label) {
+    return el("div", "chan-title", label);
+  }
+
+  function moment(stage, web, mail, push, city, stepNo) {
     const off = !web.stage_applies;
     const c = el("section", "moment" + (off ? " off" : ""));
     c.dataset.stage = stage.id;
+
+    // A numbered marker on the timeline rail, so the order of the trip is clear.
+    c.append(el("div", "phase-dot", String(stepNo)));
+
     const h = el("div", "mhead");
     add(h, el("span", "when", stage.label), el("span", "small muted", stage.description));
+    if (off) h.append(el("span", "off-tag", "Does not apply to this traveller"));
     c.append(h);
+
+    if (off) {
+      // Nothing happens at this moment for this traveller: say so plainly and stop.
+      c.append(el("div", "quiet-note", web.quiet_reason || "This moment does not apply to this traveller, so nothing is shown or sent."));
+      return c;
+    }
+
+    c.append(el("div", "chan-intro", "What the traveller could see at this moment, on each channel:"));
     const cols = el("div", "cols");
 
+    // Website (Manage booking)
     const w = el("div", "chan");
-    w.append(el("div", "chan-title", "On the website (Manage booking)"));
+    w.append(chanTitle("On the website"));
+    w.append(el("div", "chan-sub", "When the traveller opens Manage booking."));
     if (web.hero.length) {
       w.append(miniCards(web));
-      w.append(el("div", "small muted", "Everything else stays under “View all add-ons”."));
-    } else w.append(el("div", "quiet-note", "No recommendation right now. " + (web.quiet_reason || "")));
+      w.append(el("div", "small muted", "Every other add-on is still available under “View all add-ons”."));
+    } else w.append(el("div", "quiet-note", "Nothing is recommended here. " + (web.quiet_reason || "")));
     if (web.upgrade_reward) w.append(el("div", "reward", "Upgrade reward: " + web.upgrade_reward.message));
 
+    // Email
     const m = el("div", "chan");
-    m.append(el("div", "chan-title", "In an email (preview, nothing is sent)"));
+    m.append(chanTitle("By email"));
+    m.append(el("div", "chan-sub", "A reminder sent to the traveller's inbox. This is only a preview; the demo sends nothing."));
     if (mail.hero.length) {
       const e = el("div", "email");
-      e.append(el("div", "subject", "Subject: Your trip to " + city + ": " + mail.hero[0].title));
-      mail.hero.forEach(h => e.append(el("div", "small", "• " + h.title + ". " + h.reason + ".")));
+      e.append(el("div", "subject", "Subject: Your trip to " + city + " — " + mail.hero[0].title));
+      mail.hero.forEach(x => e.append(el("div", "small", x.title + ". " + x.reason + ".")));
       m.append(e);
-    } else m.append(el("div", "quiet-note", "No email is sent. " + (mail.quiet_reason || "")));
-    add(cols, w, m);
+    } else m.append(el("div", "quiet-note", "No email is sent at this moment. " + (mail.quiet_reason || "")));
+
+    // Mobile messaging (WhatsApp / SMS / push) — only if the customer opted in
+    const mob = el("div", "chan mobile");
+    mob.append(chanTitle("By WhatsApp, SMS or app notification"));
+    mob.append(el("div", "consent-note", "Sent only if the traveller has agreed to be contacted on these channels."));
+    if (push.hero.length) {
+      const top = push.hero[0];
+      const b = el("div", "bubble");
+      add(b, el("div", "", "Malaysia Airlines: " + top.title + ". " + top.reason + "."),
+        el("div", "meta", "A short message with a link to open the booking. The traveller can reply STOP to opt out at any time."));
+      mob.append(b);
+      if (push.hero.length > 1) mob.append(el("div", "small muted", "A second message would cover: " + push.hero[1].title + "."));
+    } else mob.append(el("div", "quiet-note", "No message is sent at this moment. " + (push.quiet_reason || "")));
+
+    add(cols, w, m, mob);
     c.append(cols);
     return c;
   }
@@ -91,12 +126,13 @@
     empty(app);
     app.append(head());
     const t = el("section", "card");
-    add(t, el("h2", "", "What the passenger sees before the trip"),
-      el("p", "muted", "Each box is one moment before or during the trip. The website column is what the passenger would see in Manage booking. The email column is the reminder MH SmartOffer would send. When nothing fits, nothing is shown or sent."));
+    add(t, el("h2", "", "What the traveller sees before and during the trip"),
+      el("p", "muted", "This is a timeline of the whole trip, read left to right, from booking to arrival. Each step along the line is a single moment where MH SmartOffer decides whether to reach out. For every moment you can see the same decision across three channels: the website when the traveller opens Manage booking, an email reminder, and a short mobile message on WhatsApp, SMS or an app notification. The mobile message is sent only if the traveller has agreed to be contacted that way. When nothing is relevant at a moment, MH SmartOffer stays silent on every channel rather than sending a low-value message."),
+      el("p", "small muted", "Scroll sideways to see every step."));
     app.append(t);
     const tl = el("div", "timeline");
     const city = airports[MH.load().search.destination];
-    results.forEach(r => tl.append(moment(r.stage, r.web, r.mail, city)));
+    results.forEach((r, i) => tl.append(moment(r.stage, r.web, r.mail, r.push, city, i + 1)));
     app.append(tl);
   }
 
@@ -107,6 +143,9 @@
       stage,
       web: await MH.decide(s, stage.id, "web", { holds, preview: true }),
       mail: await MH.decide(s, stage.id, "email", { holds, preview: true }),
+      // WhatsApp / SMS / push behave the same in the engine (push channels,
+      // top 1-2 only). One call stands in for all three mobile channels.
+      push: await MH.decide(s, stage.id, "whatsapp", { holds, preview: true }),
     })));
     render(); renderPanel();
   }
@@ -118,10 +157,12 @@
     a.append(MH.list(first.explanations));
     const b = MH.section("What this page shows");
     b.append(MH.list([
-      "The same passenger is checked at six moments. Each moment has its own rules, for example upgrade offers three days before flying and a lounge pass before landing at KLIA.",
-      "Some moments do not apply to everyone. They are shown faded, with the reason.",
-      "In a real rollout, no more than 2 email reminders would go out for each moment, and an offer the passenger closed would not come back.",
-      "Add-ons bought during booking are not offered again. If the passenger bought a bundle and then gets an upgrade offer, they see an Enrich Points reward instead of losing the bundle.",
+      "A timeline of the trip. The same traveller is checked at each moment in order, for example an upgrade offer three days before flying and a lounge pass before landing at KLIA.",
+      "Each moment shows the same decision on three channels: the website (Manage booking), an email, and a mobile message (WhatsApp, SMS or an app notification).",
+      "The mobile message is sent only if the traveller agreed to be contacted that way. WhatsApp, SMS and app notifications are illustrative channels in this demo, pending the mentor's confirmation of which channels are in scope and how consent is captured.",
+      "Some moments do not apply to every traveller. Those are shown faded and marked “Does not apply to this traveller”, with the reason.",
+      "In a real rollout, no more than two reminders would go out per moment on a mobile channel, and an offer the traveller closed would not come back.",
+      "Add-ons bought during booking are not offered again. If the traveller bought a bundle and later gets an upgrade offer, they see an Enrich Points reward instead of losing the bundle.",
     ]));
     add(body, a, b, MH.tools(load));
   }

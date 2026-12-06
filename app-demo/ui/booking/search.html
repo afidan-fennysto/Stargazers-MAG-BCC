@@ -51,7 +51,7 @@
     return s;
   }
   const from = airportSelect(), to = airportSelect();
-  const depart = el("input", "input"); depart.type = "date"; depart.min = MH.todayIso();
+  const depart = el("input", "input"); depart.type = "date"; depart.min = MH.todayIso(); depart.value = MH.todayIso();
   const ret = el("input", "input"); ret.type = "date"; ret.min = MH.todayIso();
   const adults = countSelect(1, 9), children = countSelect(0, 9), infants = countSelect(0, 9);
   const layover = el("input", "input"); layover.type = "number"; layover.min = "1"; layover.max = "24"; layover.step = "0.5"; layover.value = "5";
@@ -158,7 +158,7 @@
     renderPanel();
   }
   clearBtn.onclick = () => {
-    fill({ trip_type: "return", origin: "", destination: "", depart: "", return: "", adults: 1, children: 0, infants: 0, layover_hours: null });
+    fill({ trip_type: "return", origin: "", destination: "", depart: MH.todayIso(), return: "", adults: 1, children: 0, infants: 0, layover_hours: null });
     activePreset = null;
     MH.reset();
     showErrors([]);

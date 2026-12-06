@@ -315,6 +315,36 @@
       "static_order": null
     },
     {
+      "id": "child_meal",
+      "title": "Child meal",
+      "description": "A kid-friendly meal for a young traveller. (Illustrative demo offer, price subject to confirmation.)",
+      "category": "meal",
+      "from_myr": 35.0,
+      "price_note": "illustrative, to confirm",
+      "included": false,
+      "bundle": false,
+      "drawer": true,
+      "inventory_keys": [],
+      "image": "meal-upgrade.webp",
+      "source": "illustrative_demo",
+      "static_order": null
+    },
+    {
+      "id": "child_baggage",
+      "title": "Child baggage allowance (10kg)",
+      "description": "A little extra baggage allowance for a child's things. (Illustrative demo offer, price subject to confirmation.)",
+      "category": "baggage",
+      "from_myr": 60.0,
+      "price_note": "illustrative, to confirm",
+      "included": false,
+      "bundle": false,
+      "drawer": true,
+      "inventory_keys": [],
+      "image": "extra-baggage.webp",
+      "source": "illustrative_demo",
+      "static_order": null
+    },
+    {
       "id": "infant_options",
       "title": "Baby and infant options",
       "description": "Options for travelling with an infant. A nudge only, never listed in the drawer.",

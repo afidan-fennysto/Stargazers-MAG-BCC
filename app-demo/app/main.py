@@ -138,6 +138,12 @@ def create_app(events_path: Path | None = None, base_dir: Path = BASE_DIR) -> Fa
     def stages() -> list[dict]:
         return engine.rules["stages"]
 
+    @app.get("/demo-economics")
+    def demo_economics() -> dict:
+        # Illustrative attach-rate assumptions used only for the counterfactual
+        # revenue tally in the compare view. Not a forecast (see rules.json note).
+        return engine.rules["demo_economics"]
+
     @app.post("/reset")
     def reset() -> dict:
         engine.state.reset()

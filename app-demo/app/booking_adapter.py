@@ -83,9 +83,12 @@ def booking_to_pnr(booking: dict, rules: dict, travel: TravelData, today: date,
         email = {"valid": True, "email_type": "personal", "domain": None}
 
     fare = booking.get("fare") or "value"
-    if fare not in ("value", "basic", "flex", "business"):
-        raise BadRequest(f"Unknown fare '{fare}'. Choose Value, Basic, Flex or Business.")
-    cabin = "business" if fare == "business" else "economy"
+    # M8 (illustrative): Business now opens into sub-fares like Economy does.
+    valid_fares = ("value", "basic", "flex", "business", "business_saver", "business_flex")
+    if fare not in valid_fares:
+        raise BadRequest(f"Unknown fare '{fare}'. Choose Value, Basic, Flex, "
+                         "Business Saver or Business Flex.")
+    cabin = "business" if fare.startswith("business") else "economy"
 
     # Pick the chosen flight (or the first one that day).
     options = travel.search(origin, destination, departure, booking.get("layover_hours"))
@@ -103,6 +106,7 @@ def booking_to_pnr(booking: dict, rules: dict, travel: TravelData, today: date,
         party = "solo_adult"
     else:
         party = "adult_group"
+    has_child = children > 0
 
     enrich_number = str(booking.get("enrich_number") or "").strip()
     holds = list(dict.fromkeys(list(booking.get("holds") or []) + rules["fare_includes"].get(fare, [])))
@@ -114,10 +118,13 @@ def booking_to_pnr(booking: dict, rules: dict, travel: TravelData, today: date,
         "passenger_id": "P-" + digest[6:14],
         "enrich_id": enrich_number,
         "route": f"{origin}-{destination}",
+        "destination": destination,
         "flight_id": chosen["flight_id"],
+        "seats_left": chosen.get("economy_seats_left"),
         "duration_hours": chosen["first_leg_hours"],
         "party": party,
         "has_infant": infants > 0,
+        "has_child": has_child,
         "email_type": email["email_type"],
         "email_domain": email["domain"],
         "travel_days": "weekend" if departure.weekday() in rules["weekend_weekdays"] else "weekday",

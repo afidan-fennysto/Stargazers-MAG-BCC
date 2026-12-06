@@ -26,6 +26,8 @@ class TravelData:
         self.hub = data["hub"]
         self.default_layover = data["layover_default_hours"]
         self.fare_steps = data["fare_steps"]
+        # M8 (illustrative): Business sub-fares, mirroring the Economy families.
+        self.business_steps = data.get("business_steps", {})
         self._airports = {a["code"]: a for a in data["airports"]}
         self._routes = data["routes"]
 
@@ -67,9 +69,14 @@ class TravelData:
     def _fares(self, *route_keys: str) -> dict:
         economy = sum(self._routes[k]["economy_myr"] for k in route_keys)
         business = sum(self._routes[k]["business_myr"] for k in route_keys)
+        # business stays a single number for anything that reads it directly;
+        # business_fares breaks it into the illustrative sub-fares (M8).
+        business_fares = {name: round(business + step, 2)
+                          for name, step in self.business_steps.items()}
         return {
             "economy": {name: round(economy + step, 2) for name, step in self.fare_steps.items()},
             "business": round(business, 2),
+            "business_fares": business_fares,
         }
 
     # ----------------------------------------------------------------- search

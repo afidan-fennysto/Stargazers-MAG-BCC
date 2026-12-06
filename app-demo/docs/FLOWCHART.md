@@ -1,10 +1,17 @@
 # MH SmartOffer — System Flowchart
 
-How a request flows through the MVP middleware, from the browser booking demo to the
-`Engine.decide()` pipeline and its seven ports. Based on `app/engine.py`, `app/main.py`
-and `IMPLEMENTATION.md`.
+How a request flows through the prototype, from the booking demo to `Engine.decide()` and its seven ports. Based on `app/engine.py`, `app/main.py` and [`CHANGELOG.md`](CHANGELOG.md).
 
-## 1. How it works (for stakeholders)
+Three diagrams:
+
+1. **For stakeholders** — the idea in six plain steps.
+2. **End to end** — browser → API → engine → response (technical).
+3. **The decision pipeline** — every step inside `decide()`.
+4. **Ports and adapters** — the boundary to outside systems.
+
+---
+
+## 1. For stakeholders
 
 ```mermaid
 flowchart TD
@@ -13,16 +20,16 @@ flowchart TD
         R["Customer sees 1-2 top add-ons<br/>plus a 'view all' list"]
     end
 
-    P -->|"Trip details: who is travelling,<br/>route, dates, fare chosen"| G1
+    P -->|"Who is travelling, route,<br/>dates, fare chosen"| G1
 
     subgraph SYSTEM["MH SmartOffer decides what to suggest"]
         direction TB
-        G1["1. Understand the trip<br/>Short or long flight? Family or solo?<br/>Business or leisure? Connecting at KL?"]
-        G2["2. Group the customer<br/>Match them to one of 5 traveller types"]
-        G3["3. Remove what doesn't fit<br/>Skip add-ons they already have<br/>or that make no sense for this trip"]
-        G4["4. Drop sold-out items<br/>Only suggest what's actually available"]
+        G1["1. Understand the trip<br/>Short or long? Family, group or solo?<br/>Work or leisure? Connecting at KL?"]
+        G2["2. Describe the customer<br/>A set of feature tags → one of 5 groups"]
+        G3["3. Remove what doesn't fit<br/>Already held, wrong for this trip,<br/>or can't be fulfilled"]
+        G4["4. Drop sold-out items<br/>Only suggest what's available"]
         G5["5. Rank what's left<br/>Score each add-on for this traveller"]
-        G6["6. Pick the right moment<br/>Show the best 1-2 now; hold the rest<br/>for the right time before the trip"]
+        G6["6. Pick the right moment<br/>Best 1-2 now; hold the rest for later.<br/>If nothing fits, one gentle option, never a blank"]
         G1 --> G2 --> G3 --> G4 --> G5 --> G6
     end
 
@@ -31,16 +38,18 @@ flowchart TD
     G6 -.->|"Records what was shown<br/>and what the customer tapped"| LEARN
     R -.->|"Views, taps, purchases"| LEARN
 
-    LEARN["Learning log<br/>Improves future suggestions and<br/>measures extra sales (uplift)"]
+    LEARN["Learning log<br/>Improves future suggestions and<br/>measures the extra sales (uplift vs control)"]
 ```
 
-## 1b. End-to-end request flow (technical detail)
+---
+
+## 2. End-to-end request flow (technical)
 
 ```mermaid
 flowchart TD
     subgraph Browser["Browser (ui/)"]
         L["Landing page<br/>index.html"]
-        B["Booking demo<br/>6 pages: search → departing →<br/>returning → passengers → extras →<br/>review → journey"]
+        B["Booking demo<br/>search → departing → returning →<br/>passengers → extras → review → journey"]
         C["Side-by-side compare<br/>compare.html"]
         L --> B
         L --> C
@@ -59,29 +68,23 @@ flowchart TD
 
     REQ --> D & E & M & OTH
 
-    D --> DECIDE
-    M --> MOMENTS
-    E --> EV
+    D --> DECIDE["Engine.decide()"]
+    M --> MOMENTS["Engine nudge decisions<br/>(app/moments.py)"]
+    E --> EV["Engine.record_event()<br/>dismissed → SessionState"]
 
-    DECIDE["Engine.decide()"]
-    MOMENTS["Engine moment decisions<br/>(app/moments.py)"]
-    EV["Engine.record_event()<br/>dismissed → SessionState"]
-
-    DECIDE --> PIPE
-    MOMENTS --> RESP
-    EV --> SINK
-
-    PIPE["Decision pipeline (see diagram 2)"]
+    DECIDE --> PIPE["Decision pipeline (see diagram 3)"]
     PIPE --> RESP
+    MOMENTS --> RESP
+    EV --> SINK["EventSink →<br/>out/events.jsonl"]
 
-    RESP["JSON response:<br/>hero cards, drawer, suppressed,<br/>removed_by_stock, reasons, context"]
+    RESP["JSON response:<br/>hero cards, drawer, suppressed,<br/>removed_by_stock, features, reasons, context"]
     RESP --> Browser
-
-    SINK["EventSink →<br/>out/events.jsonl"]
     PIPE --> SINK
 ```
 
-## 2. The decision pipeline (`Engine.decide`)
+---
+
+## 3. The decision pipeline (`Engine.decide`)
 
 ```mermaid
 flowchart TD
@@ -95,30 +98,34 @@ flowchart TD
     GRP -->|control| CTRL["Control = today's static checkout:<br/>every card, fixed order, no ranking<br/>(push channel → quiet)"]
     CTRL --> OUT
 
-    GRP -->|treatment| CTX["Step 3b: build_context + pick_segment<br/>(context_filter.py) → S1..S5"]
-    CTX --> SUP["Step 4: apply_suppression<br/>hide awkward offers (Right People)"]
-    SUP --> STOCK["Step 5: apply_stock_gate<br/>remove sold-out via InventoryProvider<br/>(Right Product)"]
-    STOCK --> RANK["Step 6: Ranker.rank<br/>scores from config/rules.json<br/>(RuleRanker)"]
+    GRP -->|treatment| CTX["Step 3b: build_context<br/>→ derive_features → pick_segment (S1..S5)"]
+    CTX --> SUP["Step 4: apply_suppression<br/>hide awkward + unfulfillable offers<br/>(Right People, Fulfilment)"]
+    SUP --> STOCK["Step 5: apply_stock_gate<br/>remove sold-out via InventoryProvider"]
+    STOCK --> RANK["Step 6: Ranker.rank<br/>segment scores + group offers<br/>(RuleRanker, config/rules.json)"]
     RANK --> TIME["Step 7: timing<br/>check_stage (active?), score_sources,<br/>pick_hero (hero_max, hero_min_score)"]
 
     TIME --> APPLIC{"stage applies &<br/>hero offers found?"}
-    APPLIC -->|no| QUIET["quiet = true<br/>+ quiet_reason<br/>(drawer still full on web)"]
-    APPLIC -->|yes| CAP{"push channel &<br/>within frequency cap?<br/>(SessionState)"}
+    APPLIC -->|yes| CAP{"push channel &<br/>within frequency cap?"}
+    APPLIC -->|"no, but stage applies"| SOFT{"pull channel?<br/>soft fallback available?"}
+    SOFT -->|yes| SOFTCARD["one soft card<br/>'available, not a priority'<br/>(_soft_fallback)"]
+    SOFT -->|no| QUIET["quiet = true + quiet_reason<br/>(drawer still full on web)"]
     CAP -->|cap reached| QUIET
     CAP -->|ok / web| HERO["build hero cards<br/>bundle discount, reward lookup<br/>(RewardService for mhupgrade)"]
 
+    SOFTCARD --> OUT
     QUIET --> OUT
     HERO --> OUT
 
-    OUT["Step 8: assemble response<br/>+ explanations (explain.py)"]
+    OUT["Step 8: assemble response<br/>+ features + explanations (explain.py)"]
     OUT --> LOG["record 'decision' event<br/>EventSink → out/events.jsonl<br/>(skipped when preview=true)"]
     LOG --> DONE(["return JSON"])
 ```
 
-## 3. Ports and adapters (hexagonal boundary)
+---
 
-The pipeline only talks to seven ports (`ports/interfaces.py`). `app/wiring.py` is the one
-place that binds each port to an adapter. MVP uses mock adapters; FINALS swaps in real systems.
+## 4. Ports and adapters (hexagonal boundary)
+
+The pipeline talks only to seven ports (`ports/interfaces.py`). `app/wiring.py` binds each to an adapter. MVP uses mocks; FINALS swaps in real systems (see [`FINALS.md`](FINALS.md)).
 
 ```mermaid
 flowchart LR

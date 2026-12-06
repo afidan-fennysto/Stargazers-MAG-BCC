@@ -63,8 +63,10 @@ const MH = (function () {
     empty(root);
     add(root, el("div", "imitation-banner", "Demo imitation. Not the real Malaysia Airlines website. Illustrative, mock data."));
     const header = el("header", "mh-header");
-    const mark = el("div", "wordmark", "Malaysia Airlines");
-    mark.append(el("span", "", "demo"));
+    const mark = el("div", "wordmark");
+    const logo = el("img", "brand-logo"); logo.src = IMG_BASE + "mh-logo.webp";
+    logo.alt = "Malaysia Airlines"; logo.width = 142; logo.height = 35;
+    mark.append(logo, el("span", "", "demo"));
     const links = el("div", "header-links");
     const home = el("a", "", "Demo home"); home.href = "/ui/index.html";
     const again = el("a", "", "Start again"); again.href = "/ui/booking/search.html";
@@ -175,7 +177,8 @@ const MH = (function () {
   }
 
   // ---------- small shared pieces ----------
-  const FARE_NAMES = { value: "Economy Value", basic: "Economy Basic", flex: "Economy Flex", business: "Business" };
+  const FARE_NAMES = { value: "Economy Value", basic: "Economy Basic", flex: "Economy Flex",
+    business: "Business", business_saver: "Business Saver", business_flex: "Business Flex" };
   function people(search) {
     const parts = [];
     if (search.adults) parts.push(search.adults + (search.adults > 1 ? " adults" : " adult"));

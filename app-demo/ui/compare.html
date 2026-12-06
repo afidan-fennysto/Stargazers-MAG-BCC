@@ -49,6 +49,20 @@
   .footer-note { font-size:12px; color:var(--muted); padding:0 24px 24px; max-width:1400px; margin:0 auto; }
   .emaillog { font-size:13px; }
   .emaillog div { padding:4px 0; border-bottom:1px solid #eef1f5; }
+  .tally-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin:10px 0; }
+  @media (max-width:760px) { .tally-grid { grid-template-columns:1fr; } }
+  .tally-box { border:1px solid #dde3ee; border-radius:12px; padding:12px 14px; }
+  .tally-box.delta { background:var(--ok); border-color:#6bb27f; }
+  .tally-box .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .tally-box .val { font-size:26px; font-weight:800; color:var(--navy); margin-top:4px; }
+  .tally-box.delta .val { color:#14532d; }
+  .tally-box .sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  .assume { font-size:12px; color:#9a5b00; background:var(--warn); border-radius:8px; padding:8px 10px; margin-top:6px; }
+  .metric-row { display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid #eef1f5; font-size:13px; }
+  .metric-row .tag { font-size:11px; font-weight:700; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  .tag.win { background:#e7f6ec; color:#14532d; }
+  .tag.guard { background:#fde8e8; color:#8a1c1c; }
+  .tag.support { background:#eef1f5; color:var(--muted); }
 </style>
 </head>
 <body>
@@ -76,6 +90,10 @@
 
   <section>
     <div class="panel" id="expected"></div>
+
+    <div class="panel" id="tally"></div>
+
+    <div class="panel" id="metrics"></div>
 
     <div class="cols">
       <div class="panel">
@@ -110,7 +128,7 @@
 </p>
 
 <script>
-const state = { scenarios: [], stages: [], pnr: null, stage: "booking", emailCount: 0 };
+const state = { scenarios: [], stages: [], pnr: null, stage: "booking", emailCount: 0, econ: null };
 
 // Build DOM with textContent so nothing typed or returned is run as HTML.
 function el(tag, cls, text) {
@@ -185,6 +203,67 @@ function renderExpected() {
   if (!s) return;
   box.append(el("h2", "", "What the mentor brief expects"), el("div", "", s.expected));
 }
+
+// A paid, sellable card (not Included, has a price we can total).
+function sellable(card) {
+  if (card.included) return false;
+  const price = (card.offer_price_myr !== null && card.offer_price_myr !== undefined)
+    ? card.offer_price_myr : card.from_myr;
+  return price !== null && price !== undefined;
+}
+function priceOf(card) {
+  return (card.offer_price_myr !== null && card.offer_price_myr !== undefined)
+    ? card.offer_price_myr : card.from_myr;
+}
+
+// Illustrative expected ancillary revenue per passenger. NOT a forecast.
+// Old Way: every passenger sees the same flat list, so each paid card earns at
+// the baseline attach rate. With MH SmartOffer: the recommended 1-2 earn at the
+// higher recommended rate, the rest of the list stays at baseline.
+function expectedRevenue(cards, recommendedIds) {
+  const e = state.econ || { baseline_attach_rate: 0, recommended_attach_rate: 0 };
+  let total = 0;
+  cards.forEach(c => {
+    if (!sellable(c)) return;
+    const rate = recommendedIds.has(c.offer_id) ? e.recommended_attach_rate : e.baseline_attach_rate;
+    total += priceOf(c) * rate;
+  });
+  return total;
+}
+
+function renderTally(oldR, smartR) {
+  const box = document.getElementById("tally");
+  box.replaceChildren();
+  box.append(el("h2", "", "Illustrative revenue impact (per passenger)"));
+
+  // Old Way: nothing is recommended, so every paid card is at baseline.
+  const oldRev = expectedRevenue(oldR.drawer, new Set());
+  // SmartOffer: the hero picks are the recommended ones; the drawer stays baseline.
+  const heroIds = new Set(smartR.hero.filter(sellable).map(h => h.offer_id));
+  const smartCards = smartR.hero.concat(smartR.drawer);
+  const smartRev = expectedRevenue(smartCards, heroIds);
+  const delta = smartRev - oldRev;
+
+  const grid = el("div", "tally-grid");
+  const boxN = (cls, lab, val, sub) => {
+    const b = el("div", "tally-box" + (cls ? " " + cls : ""));
+    b.append(el("div", "lab", lab), el("div", "val", val), el("div", "sub", sub));
+    return b;
+  };
+  grid.append(
+    boxN("", "Current checkout", money(oldRev), "Flat list, no ranking"),
+    boxN("", "With MH SmartOffer", money(smartRev), smartR.hero.length ? "Top 1-2 recommended" : "Nothing recommended here"),
+    boxN("delta", "Difference", (delta >= 0 ? "+" : "") + money(delta), "Extra ancillary revenue per passenger"),
+  );
+  box.append(grid);
+
+  const e = state.econ || {};
+  box.append(el("div", "assume",
+    "Illustrative only, not a forecast. Modelled as: a recommended top pick is bought at about " +
+    Math.round((e.recommended_attach_rate || 0) * 100) + "% versus about " +
+    Math.round((e.baseline_attach_rate || 0) * 100) + "% for the same card buried in the flat list. " +
+    "The real lift is an assumption to be validated by the 80/20 pilot, not a measured result."));
+}
 function renderOldWay(r) {
   const box = document.getElementById("oldway");
   box.replaceChildren();
@@ -193,11 +272,20 @@ function renderOldWay(r) {
 function renderSmart(r) {
   const box = document.getElementById("smart");
   box.replaceChildren();
-  if (r.hero.length) {
+  if (r.soft) {
+    // The soft fallback is a DEMO-ONLY affordance so a live demo never looks
+    // blank. On the real site, a deliberately-quiet moment stays silent.
+    box.append(el("h2", "", "Available, not a priority"));
+    r.hero.forEach(c => box.append(cardNode(c, true)));
+    box.append(el("div", "assume",
+      "Demo-only: on the real site this moment would stay silent. One low-key option is shown here only so the demo is not blank."));
+  } else if (r.hero.length) {
     box.append(el("h2", "", "Recommended for you"));
     r.hero.forEach(c => box.append(cardNode(c, true)));
   } else {
-    box.append(el("div", "quiet", "No recommendation right now. " + (r.quiet_reason || "")));
+    box.append(el("div", "quiet",
+      "Staying silent on purpose. " + (r.quiet_reason || "") +
+      " This is a correct decision, not a gap: showing a weak offer here would cost attention and trust."));
   }
   if (r.upgrade_reward) box.append(el("div", "quiet", "Upgrade reward: " + r.upgrade_reward.message));
   const d = document.createElement("details");
@@ -212,6 +300,14 @@ function renderWhy(r) {
   const facts = el("ul", "plain");
   r.explanations.forEach(t => facts.append(el("li", "", t)));
   box.append(facts);
+
+  // 3E.4: be honest that email domain is a weak proxy for "work trip".
+  const ctx = r.context || {};
+  if (ctx.email_type) {
+    box.append(el("div", "assume",
+      "Work-vs-leisure here is guessed from the email domain, which is a weak signal: corporate travellers often book on personal email, and small-business owners use personal addresses for work. A real system would prefer stronger signals such as a corporate booking code, an Enrich corporate tier, or the fare class booked. (Open question Q9 for the mentor.)"));
+  }
+
   box.append(el("h2", "", "Hidden for this passenger"));
   if (r.suppressed.length) {
     const ul = el("ul", "plain");
@@ -221,6 +317,25 @@ function renderWhy(r) {
   box.append(el("h2", "", "Sold-out items removed"));
   if (r.sold_out_items.length) box.append(el("div", "muted", r.sold_out_items.map(x => x.title).join(", ")));
   else box.append(el("div", "muted", "Everything is in stock."));
+}
+
+// 3E.5: one success metric and two guardrails decide the pilot. The eight
+// dashboard KPIs are supporting detail, not the thesis.
+function renderMetrics() {
+  const box = document.getElementById("metrics");
+  box.replaceChildren();
+  box.append(el("h2", "", "How we will know it worked"));
+  const rows = [
+    ["win", "Success", "Extra ancillary revenue per passenger compared with the 20% who keep the current checkout. This one number, measured against that holdout group, decides whether the pilot wins."],
+    ["guard", "Guardrail", "Customer satisfaction (CSI) must not fall below the 84% baseline."],
+    ["guard", "Guardrail", "Refund and cancellation rate must not rise compared with the current-checkout group."],
+    ["support", "Supporting", "The other six KPIs (attach rate, click-through, acceptance, revenue per recommendation, dismiss rate, route conversion) explain why the number moved, but do not decide the result on their own."],
+  ];
+  rows.forEach(([tag, label, text]) => {
+    const r = el("div", "metric-row");
+    r.append(el("span", "tag " + tag, label), el("span", "", text));
+    box.append(r);
+  });
 }
 
 function stockOverride() { return document.getElementById("soldout").checked ? { extra_legroom: 0 } : {}; }
@@ -234,7 +349,7 @@ async function refresh() {
       api("/decide", { ...base, force_group: "control" }),
       api("/decide", { ...base, force_group: "treatment" }),
     ]);
-    renderOldWay(old); renderSmart(smart); renderWhy(smart);
+    renderOldWay(old); renderSmart(smart); renderTally(old, smart); renderWhy(smart);
     state.last = smart;
   } catch (e) {
     document.getElementById("smart").replaceChildren(el("div", "quiet", "Something went wrong: " + e.message));
@@ -274,7 +389,9 @@ document.getElementById("reset").onclick = async () => {
 (async function init() {
   state.scenarios = await api("/scenarios");
   state.stages = await api("/stages");
+  state.econ = await api("/demo-economics");
   state.pnr = state.scenarios[0].pnr_id;
+  renderMetrics();
   refresh();
 })();
 </script>

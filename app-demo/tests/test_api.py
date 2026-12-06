@@ -70,9 +70,22 @@ def test_stages_lists_all_stages(client):
     assert ids == ["booking", "T-14d", "T-72h", "T-24h", "pre_landing", "arrival"]
 
 
-def test_quiet_is_a_normal_response_not_an_error(client):
+def test_demo_economics_exposes_the_illustrative_attach_rates(client):
+    # The compare view reads these to show the counterfactual revenue delta (3E.1).
     c, _ = client
-    r = post_decide(c, pnr_id="DEMO02", stage="booking")
+    data = c.get("/demo-economics").json()
+    assert 0 <= data["baseline_attach_rate"] <= 1
+    assert 0 <= data["recommended_attach_rate"] <= 1
+    # a recommended pick must be modelled as more likely to sell than a buried one
+    assert data["recommended_attach_rate"] > data["baseline_attach_rate"]
+
+
+def test_quiet_is_a_normal_response_not_an_error(client):
+    # A deliberately-quiet case must be a normal 200, not an error. On a push
+    # channel (email) the weekend shopper at booking stays fully silent (the
+    # web channel would instead show one soft fallback card, see test_timing).
+    c, _ = client
+    r = post_decide(c, pnr_id="DEMO02", channel="email", stage="booking")
     assert r.status_code == 200
     body = r.json()
     assert body["quiet"] is True and body["quiet_reason"]

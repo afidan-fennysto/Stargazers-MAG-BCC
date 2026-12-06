@@ -14,13 +14,25 @@ def context_summary(ctx: dict, pnr: dict) -> dict:
         "travel_days": ctx["travel_days"],
         "party": ctx["party"],
         "has_infant": ctx["has_infant"],
+        "has_child": ctx.get("has_child"),
         "cabin": ctx["cabin"],
         "enrich_tier": ctx["enrich_tier"],
         "connecting_klia": ctx["connecting_klia"],
         "days_before_departure": ctx["booking_lead_days"],
         "early_booker": ctx["early_booker"],
         "late_booker": ctx["late_booker"],
+        "full_flight": ctx.get("full_flight"),
+        "features": ctx.get("features", []),
     }
+
+
+def feature_labels(ctx: dict, rules: dict) -> list[str]:
+    """Plain-language labels for the passenger's features (M4/M15).
+
+    Lets the demo say 'shown because: work email + short flight'.
+    """
+    names = rules.get("feature_names", {})
+    return [names.get(f, f) for f in ctx.get("features", [])]
 
 
 def context_summary_light(ctx: dict) -> dict:
@@ -35,7 +47,7 @@ def context_summary_light(ctx: dict) -> dict:
     }
 
 
-def explain(ctx: dict, pnr: dict, segment_name: str) -> list[str]:
+def explain(ctx: dict, pnr: dict, segment_name: str, rules: dict | None = None) -> list[str]:
     lines: list[str] = []
 
     # Email
@@ -96,5 +108,15 @@ def explain(ctx: dict, pnr: dict, segment_name: str) -> list[str]:
     else:
         lines.append(f"The trip is booked {days} days ahead.")
 
+    if ctx.get("full_flight"):
+        lines.append("This flight is nearly full, so seat and upgrade offers that might not be "
+                     "fulfillable are held back.")
+
     lines.append(f"Passenger group: {segment_name}.")
+
+    # M4/M15: show the features this passenger holds, so the demo can say
+    # plainly why an offer was chosen ("shown because: work email + short flight").
+    labels = feature_labels(ctx, rules) if rules is not None else None
+    if labels:
+        lines.append("This passenger is described by: " + ", ".join(labels) + ".")
     return lines

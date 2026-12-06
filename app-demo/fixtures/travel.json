@@ -3,6 +3,8 @@
   "hub": "KUL",
   "layover_default_hours": 5,
   "fare_steps": { "value": 0.0, "basic": 21.60, "flex": 97.20 },
+  "_business_steps_note": "M8 (ILLUSTRATIVE): Business now opens into two sub-fares like Economy, so the demo can show the mentor the structure he asked for. business_saver is the base business_myr price; business_flex adds this step. The real Business sub-fare names, inclusions and price steps are an open question for the mentor (Q19) and will replace these.",
+  "business_steps": { "business_saver": 0.0, "business_flex": 450.0 },
   "airports": [
     { "code": "KUL", "city": "Kuala Lumpur", "name": "Kuala Lumpur International Airport (KLIA)", "country": "Malaysia", "utc_offset": 8 },
     { "code": "SIN", "city": "Singapore", "name": "Singapore Changi", "country": "Singapore", "utc_offset": 8 },

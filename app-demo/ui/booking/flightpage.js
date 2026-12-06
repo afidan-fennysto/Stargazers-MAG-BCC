@@ -19,11 +19,18 @@ const MHFlight = (function () {
       ["Baggage", ["Cabin baggage 7kg", "Check-in baggage 35kg"]],
       ["Seating and comfort", ["Complimentary snacks / meals & beverages", "Free standard seat selection (15% off extra legroom / emergency exit seats)"]],
       ["Flexibility", ["Child discount 25%", "Unlimited rebooking with fare difference", "Refund available at a fee", "Priority Check-in, Priority Boarding & Priority Baggage"]]] },
-    business: { name: "Business", groups: [
-      ["Baggage", ["Higher baggage allowance (shown at booking)"]],
-      ["Seating and comfort", ["Business cabin", "Lounge access"]],
-      ["Flexibility", ["Flexible fare (details shown at booking)"]]] },
+    // M8 (ILLUSTRATIVE): Business now opens into two sub-fares, like Economy.
+    // Names, inclusions and the price step are placeholders pending the mentor (Q19).
+    business_saver: { name: "Business Saver", groups: [
+      ["Baggage", ["Check-in baggage 40kg"]],
+      ["Seating and comfort", ["Business cabin lie-flat seat", "Lounge access"]],
+      ["Flexibility", ["Rebooking with fare difference", "Refund available at a fee"]]] },
+    business_flex: { name: "Business Flex", recommended: true, groups: [
+      ["Baggage", ["Check-in baggage 50kg"]],
+      ["Seating and comfort", ["Business cabin lie-flat seat", "Lounge access", "Priority everything"]],
+      ["Flexibility", ["Unlimited free rebooking", "Fully refundable", "Guaranteed upgrade waitlist priority"]]] },
   };
+  const BUSINESS_KEYS = ["business_saver", "business_flex"];
 
   async function start(leg) {
     MH.frame("flight");
@@ -64,9 +71,18 @@ const MHFlight = (function () {
     const detailsOpen = {};
     const wanted = (selected && selected.flight_id) || (!isReturn ? preset.flight_id : null) || (flights[0] && flights[0].flight_id);
     const wantedFlight = flights.find(f => f.flight_id === wanted) || flights[0];
-    if (wantedFlight) open[wantedFlight.flight_id] = selected && selected.fare === "business" ? "business" : "economy";
+    const isBiz = (fare) => fare === "business" || BUSINESS_KEYS.includes(fare);
+    if (wantedFlight) open[wantedFlight.flight_id] = selected && isBiz(selected.fare) ? "business" : "economy";
 
-    function priceFor(f, fare) { return fare === "business" ? f.fares.business : f.fares.economy[fare]; }
+    function bizFares(f) {
+      // Prefer the sub-fare map (M8); fall back to the single legacy number.
+      return f.fares.business_fares || { business_saver: f.fares.business, business_flex: f.fares.business };
+    }
+    function priceFor(f, fare) {
+      if (fare === "business") return f.fares.business;
+      if (BUSINESS_KEYS.includes(fare)) return bizFares(f)[fare];
+      return f.fares.economy[fare];
+    }
     function select(f, fare) {
       selected = { flight_id: f.flight_id, fare, price: priceFor(f, fare), itinerary: f };
       MH.save({ [stateKey]: selected });
@@ -105,8 +121,9 @@ const MHFlight = (function () {
       eco.onclick = () => { open[f.flight_id] = open[f.flight_id] === "economy" ? null : "economy"; render(); };
 
       const biz = el("button", "fare-box" + (open[f.flight_id] === "business" ? " open" : "")); biz.type = "button";
+      const bizFrom = Math.min(...BUSINESS_KEYS.map(k => bizFares(f)[k]));
       add(biz, el("div", "cabin", "Business"), el("div", "from", "From MYR"),
-        el("div", "price", Number(f.fares.business).toLocaleString("en-US", { minimumFractionDigits: 2 })));
+        el("div", "price", Number(bizFrom).toLocaleString("en-US", { minimumFractionDigits: 2 })));
       biz.onclick = () => { open[f.flight_id] = open[f.flight_id] === "business" ? null : "business"; render(); };
 
       add(top, main, eco, biz);
@@ -115,7 +132,8 @@ const MHFlight = (function () {
       if (open[f.flight_id]) {
         const panel = el("div", "fare-panel");
         const cards = el("div", "fare-cards");
-        const keys = open[f.flight_id] === "economy" ? ["value", "basic", "flex"] : ["business"];
+        const keys = open[f.flight_id] === "economy" ? ["value", "basic", "flex"] : BUSINESS_KEYS;
+        const bizBase = Math.min(...BUSINESS_KEYS.map(k => bizFares(f)[k]));
         keys.forEach(k => {
           const fam = FAMILIES[k];
           const isSel = selected && selected.flight_id === f.flight_id && selected.fare === k;
@@ -124,8 +142,11 @@ const MHFlight = (function () {
           const nm = el("span", "name", fam.name);
           if (fam.recommended) nm.append(el("span", "recommended", "RECOMMENDED"));
           add(head, nm, el("span", "radio-dot"));
-          const step = k === "value" ? MH.money(f.fares.economy.value) : k === "business" ? MH.money(f.fares.business)
-            : "+" + MH.money(f.fares.economy[k] - f.fares.economy.value);
+          let step;
+          if (k === "value") step = MH.money(f.fares.economy.value);
+          else if (k === "business_saver") step = MH.money(bizFares(f).business_saver);
+          else if (k === "business_flex") step = "+" + MH.money(bizFares(f).business_flex - bizBase);
+          else step = "+" + MH.money(f.fares.economy[k] - f.fares.economy.value);
           add(fc, head, el("div", "fprice", step));
           fam.groups.forEach(([g, items]) => { fc.append(el("h4", "", g)); fc.append(MH.list(items)); });
           fc.onclick = () => select(f, k);
@@ -267,6 +288,7 @@ const MHFlight = (function () {
           ? "This is the returning flight. On a return trip the departing and returning flights are chosen on separate pages, like the real site."
           : "This is the departing flight. Choose a flight and a fare, then press Done.",
         "When you press Done, MH SmartOffer decides whether to show the 'Upgrade to Economy Flex' pop-up. It shows it at most once and never for someone who already picked Flex or Business.",
+        "Business now opens into two sub-fares (Business Saver and Business Flex), the same way Economy opens into Value, Basic and Flex. These Business sub-fares are illustrative placeholders for the demo and the real fares will replace them.",
         "All flight times, fares and seats left are made up for the demo, except one example taken from the real booking page.",
       ]));
       const b = MH.section("What to look for on the pop-up");
@@ -274,7 +296,7 @@ const MHFlight = (function () {
         "Pick Economy Value on the departing flight and press Done: the pop-up appears once.",
         isReturn
           ? "Because the pop-up already appeared on the departing flight, it is NOT shown again here. That is the middleware avoiding a repeat."
-          : "On the returning flight it will be suppressed, so the same deal is not pushed twice.",
+          : "On the returning flight it will be hidden, so the same deal is not pushed twice.",
         "Pick Economy Flex or Business and press Done: no pop-up, because the upgrade would be pointless.",
       ]));
       add(body, a, b, MH.tools(() => {}));

@@ -1,5 +1,7 @@
 /* Shared styles for the booking demo pages.
-   Own styling inspired by the layout of the research screenshots. No MAG logos or images. */
+   Own styling inspired by the layout of the research screenshots. The Malaysia Airlines
+   logo is used with permission for this demonstration only; every page still carries the
+   "not the real website, illustrative mock data" label. */
 :root {
   --navy: #0d3b7a;
   --navy-dark: #092a58;
@@ -28,8 +30,9 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 /* ---- top bar and header ---- */
 .imitation-banner { background: #ffcf5c; color: #3b2b00; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 10px; }
 .mh-header { background: #fff; border-bottom: 1px solid var(--line); padding: 12px 28px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.wordmark { font-size: 20px; font-weight: 800; letter-spacing: .04em; color: var(--navy); text-transform: uppercase; }
-.wordmark span { font-size: 11px; font-weight: 700; background: var(--blue-soft); color: var(--navy); padding: 2px 8px; border-radius: 999px; letter-spacing: 0; margin-left: 8px; vertical-align: middle; }
+.wordmark { display: flex; align-items: center; }
+.brand-logo { height: 35px; width: auto; display: block; }
+.wordmark span { font-size: 11px; font-weight: 700; background: var(--blue-soft); color: var(--navy); padding: 2px 8px; border-radius: 999px; letter-spacing: 0; margin-left: 10px; vertical-align: middle; }
 .header-links { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
 .steps { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 28px; display: flex; gap: 8px; flex-wrap: wrap; }
 .step { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 6px 12px; border-radius: 999px; text-decoration: none; }
@@ -42,6 +45,7 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 /* ---- layout ---- */
 .page { max-width: 1180px; margin: 22px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 340px; gap: 22px; align-items: start; }
 .page.single { grid-template-columns: 1fr; max-width: 900px; }
+.page.single.wide { max-width: 1180px; }
 @media (max-width: 960px) { .page { grid-template-columns: 1fr; } }
 .card { background: var(--card); border-radius: 18px; padding: 20px; box-shadow: 0 1px 3px rgba(16, 24, 40, .08); margin-bottom: 16px; }
 .card.flat { box-shadow: none; border: 1px solid var(--line); }
@@ -146,17 +150,39 @@ label.field { display: block; font-size: 13px; color: var(--muted); }
 details.alladdons summary { cursor: pointer; font-weight: 700; color: var(--navy); padding: 10px 0; font-size: 16px; }
 
 /* ---- journey ---- */
-.timeline { display: grid; gap: 14px; }
-.moment { background: #fff; border-radius: 18px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
+/* ---- journey timeline (what the passenger sees before the trip) ---- */
+/* Horizontal timeline: the moments sit in a row, connected by a line across the
+   top. The row scrolls sideways when the moments do not all fit. */
+.timeline { position: relative; display: flex; gap: 0; align-items: stretch; overflow-x: auto; padding: 44px 4px 12px; }
+.moment { position: relative; flex: 0 0 300px; max-width: 300px; margin-right: 26px; background: #fff; border-radius: 18px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(16, 24, 40, .08); border: 1px solid var(--line); }
+.moment:last-child { margin-right: 4px; }
 .moment.off { opacity: .6; }
-.moment .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.moment .when { font-weight: 800; font-size: 17px; color: var(--navy); }
-.moment .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
-@media (max-width: 760px) { .moment .cols { grid-template-columns: 1fr; } }
-.chan { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
-.chan .chan-title { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
+/* the line that runs across the top of the row, from one marker to the next */
+.moment::before { content: ""; position: absolute; top: -23px; left: 21px; right: -26px; height: 3px; background: #bcd3f0; }
+.moment:last-child::before { display: none; }
+/* the numbered step marker sitting on the line, above each card */
+.phase-dot { position: absolute; top: -44px; left: 0; width: 42px; height: 42px; border-radius: 50%; background: var(--navy); border: 3px solid #fff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; box-shadow: 0 1px 3px rgba(16, 24, 40, .18); z-index: 1; }
+.moment.off .phase-dot { background: #b8c2d4; }
+
+.moment .mhead { display: flex; flex-direction: column; gap: 4px; }
+.moment .when { font-weight: 800; font-size: 16px; color: var(--navy); }
+.moment .off-tag { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--muted); background: #f3f5f8; border-radius: 999px; padding: 2px 10px; }
+.chan-intro { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+/* inside a narrow card the three channels stack vertically */
+.moment .cols { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.chan { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+.chan-title { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+.chan-sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+/* the opt-in mobile-messaging column stands apart from web and email */
+.chan.mobile { border-style: solid; border-color: #cdebd7; background: #f3fbf5; }
+.chan.mobile .chan-title { color: #1f7a46; }
+.consent-note { font-size: 11px; color: #1f7a46; background: #e3f6ea; border-radius: 8px; padding: 4px 8px; margin-bottom: 8px; }
+
 .email { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .email .subject { font-weight: 700; margin-bottom: 6px; }
+.bubble { background: #dcf8c6; border-radius: 12px 12px 12px 3px; padding: 8px 10px; font-size: 13px; line-height: 1.4; }
+.bubble .meta { font-size: 11px; color: #4b6b57; margin-top: 4px; }
 .mini { background: #f2f8ff; border: 1px solid #bcd3f0; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
 .mini .t { font-weight: 700; }
 .quiet-note { background: #f3f5f8; border-radius: 10px; padding: 8px 10px; color: var(--muted); }

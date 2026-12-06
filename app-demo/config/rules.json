@@ -11,8 +11,24 @@
   "hero_min_score": 0.5,
   "history_boost": 0.05,
   "frequency_cap_per_stage": 2,
-  "push_channels": ["email"],
+
+  "_demo_economics_note": "ILLUSTRATIVE, NOT a forecast. Used only to show a counterfactual revenue delta in the compare view (3E.1). These attach rates are ASSUMPTIONS to be VALIDATED BY THE PILOT, not measured results. They are consistent with the Normal Case in data/*.csv: a static-checkout baseline attach vs a lifted attach when the right 1-2 offers are shown. Treating a recommended offer as more likely to be bought than the same card buried in a long static list is the whole thesis; the exact lift is what the 80/20 A/B test exists to confirm.",
+  "demo_economics": {
+    "baseline_attach_rate": 0.18,
+    "recommended_attach_rate": 0.42,
+    "note": "baseline = chance a passenger buys a given add-on from the flat static list; recommended = chance they buy a clearly-recommended top pick. Illustrative."
+  },
+  "_channels_note": "ILLUSTRATIVE for the demo (M20). email is the only push channel actually built; whatsapp, sms and push are placeholder channels added so the demo can show the mentor's wider channel list. Which channels are truly in scope, and the consent rules for each, are open questions for the mentor (Q30). Subject to change.",
+  "push_channels": ["email", "whatsapp", "sms", "push"],
   "pull_channels": ["web", "app"],
+  "channel_names": {
+    "web": "Website",
+    "app": "Mobile app",
+    "email": "Email",
+    "whatsapp": "WhatsApp (illustrative, needs consent)",
+    "sms": "SMS (illustrative, needs consent)",
+    "push": "App/web push notification (illustrative, needs consent)"
+  },
 
   "stages": [
     { "id": "booking", "label": "While booking", "description": "Shown on the extra services page during booking." },
@@ -29,6 +45,45 @@
     "S3": "Long trip for work",
     "S4": "Long family trip",
     "S5": "Transit at KLIA"
+  },
+
+  "_features_note": "M4/M15: a customer is described by a set of plain features (tags) they can hold several of, not one fixed box. The five segments (S1..S5) are derived FROM these features and stay the reporting unit for the dashboard. feature_names are the plain-language labels the demo shows ('shown because: work email + short flight'). The feature set itself is an open question for the mentor (Q15).",
+  "feature_names": {
+    "enrich_member": "Enrich frequent flyer member",
+    "work_email": "Work email",
+    "personal_email": "Personal email",
+    "family": "Travelling as a family",
+    "has_infant": "Travelling with an infant",
+    "has_child": "Travelling with a child",
+    "solo_adult": "Travelling alone",
+    "adult_group": "Group of adults",
+    "early_booker": "Booked well ahead",
+    "late_booker": "Booked at the last minute",
+    "connecting_klia": "Changing planes at KLIA",
+    "short_flight": "Short flight",
+    "long_flight": "Long flight",
+    "weekend_trip": "Weekend trip",
+    "weekday_trip": "Weekday trip",
+    "business_cabin": "Business cabin",
+    "partner_destination": "Destination with a ride/stay partner",
+    "full_flight": "Flight nearly full"
+  },
+
+  "_soft_fallback_note": "M5/M10: when the treatment response would otherwise be quiet (and the stage does apply and the reminder cap is not hit), show ONE gentle feature-based suggestion, clearly labelled 'available, not a priority for this trip'. This keeps deliberate-quiet honest while never leaving a live demo looking broken. ILLUSTRATIVE pending mentor confirmation (Q17/Q21).",
+  "soft_fallback": {
+    "enabled": true,
+    "label": "Available, not a priority for this trip",
+    "by_feature": {
+      "has_child": "preferred_seat",
+      "family": "seats_together",
+      "business_cabin": "extra_baggage",
+      "work_email": "preferred_seat",
+      "short_flight": "preferred_seat",
+      "long_flight": "extra_baggage",
+      "weekend_trip": "baggage_10kg"
+    },
+    "default_offer": "preferred_seat",
+    "reason": "Not a priority for this trip, but still available if you want it."
   },
 
   "weekend_weekdays": [4, 5, 6],
@@ -70,8 +125,24 @@
       "label": "No holiday or tour promotion on a company-email or short weekday trip",
       "when_any": [ { "email_type": "company" }, { "flight_length": "short", "travel_days": "weekday" } ],
       "remove": ["holiday_promo"]
+    },
+    {
+      "id": "no_child_offers_without_child",
+      "label": "No child-specific offers unless a child is travelling",
+      "when": { "has_child": false },
+      "remove": ["child_meal", "child_baggage"]
     }
   ],
+
+  "_fulfilment_note": "M16/M17: offers that cannot be fulfilled are suppressed and the reason is shown. partner_offers only apply where MAG has a ride/stay partner (partner_destinations); capacity_sensitive seat/upgrade offers are held when the flight is nearly full. All ILLUSTRATIVE and config-driven, pending the mentor's real partner list and capacity thresholds (Q26, Q27, Q28).",
+  "fulfilment": {
+    "partner_offers": ["journify_ride"],
+    "partner_destinations": ["NRT", "SYD", "HKG", "DPS", "LHR", "SIN", "BKK"],
+    "partner_skip_label": "Removed: no ride/stay partner at this destination yet, so the offer cannot be fulfilled.",
+    "capacity_sensitive_offers": ["extra_legroom_seat", "legroom_15kg", "legroom_lounge", "preferred_seat", "seats_together", "mhupgrade", "flight_upgrade_popup"],
+    "full_flight_seats_left_max": 1,
+    "capacity_skip_label": "Removed: the cabin is nearly full, so a seat or upgrade offer is unlikely to be fulfillable."
+  },
 
   "ranking": {
     "_note": "ranking[segment][stage][offer_id] = score from 0 to 1. A stage with an empty {} means: stay quiet on purpose. A stage that is missing falls back to ranking['*'].",
@@ -94,9 +165,9 @@
       "arrival": { "journify_ride": 0.50 }
     },
     "S4": {
-      "booking": { "seats_together": 0.90, "std_seat_10kg": 0.80, "meal_upgrade": 0.60, "infant_options": 0.52, "holiday_promo": 0.50 },
+      "booking": { "seats_together": 0.90, "std_seat_10kg": 0.80, "child_meal": 0.70, "meal_upgrade": 0.60, "child_baggage": 0.55, "infant_options": 0.52, "holiday_promo": 0.50 },
       "T-72h": { "mhupgrade": 0.30 },
-      "T-24h": { "extra_baggage": 0.70, "baggage_10kg": 0.40 },
+      "T-24h": { "extra_baggage": 0.70, "child_baggage": 0.50, "baggage_10kg": 0.40 },
       "arrival": { "klia_ekspres": 0.30, "journify_ride": 0.45 }
     },
     "S5": {
@@ -109,6 +180,12 @@
     "*": {
       "T-14d": { "preferred_seat": 0.60, "extra_baggage": 0.50 }
     }
+  },
+
+  "_group_note": "M16: a group of adults with no children used to fall through to defaults. These ILLUSTRATIVE scores are added on top of the segment scores when the 'adult_group' feature is present, so a group sees seats-together and a shared baggage option. Pending the mentor's view on what a group should actually be offered (Q25).",
+  "group_offers": {
+    "booking": { "seats_together": 0.72, "std_seat_10kg": 0.60 },
+    "T-24h": { "extra_baggage": 0.55 }
   },
 
   "reasons": {
@@ -139,6 +216,14 @@
     "default.holiday_promo": "A holiday idea for your trip",
     "S4.meal_upgrade": "Family trip: a pre-ordered main course for everyone",
     "default.meal_upgrade": "A pre-ordered main course for the flight",
+    "S4.child_meal": "Family trip: a kid-friendly meal for the child",
+    "S4.child_baggage": "Family trip: a little extra baggage allowance for the child",
+    "default.child_meal": "A kid-friendly meal for the child",
+    "default.child_baggage": "A little extra baggage for the child",
+    "default.seats_together": "Keep your group seated together",
+    "group.seats_together": "Travelling as a group: keep everyone seated together",
+    "group.std_seat_10kg": "Travelling as a group: seat and baggage bundle at a discount",
+    "group.extra_baggage": "Travelling as a group: extra baggage booked ahead costs less",
     "fallback": "Relevant for this trip"
   },
 
@@ -179,12 +264,14 @@
   },
 
   "fare_freeze": {
-    "_note": "Shown on the extra services page. Useful mainly for undecided or far-ahead bookings. Not for last-minute bookers who are about to pay anyway.",
+    "_note": "M9: Fare Freeze should NOT appear on every booking. It is now shown only when the trip is booked well ahead (min_lead_days) AND the chosen fare is a flexible/undecided-type fare (show_fares) where holding the price is worth it. Hidden for last-minute bookers and for the cheapest locked-in fares. The exact rule and wording are ILLUSTRATIVE pending the mentor (Q20). Subject to change.",
     "offer_id": "fare_freeze",
     "hold_hours": 72,
     "price_pct_of_fare": 5,
     "min_lead_days": 7,
-    "show_reason": "Booked well ahead and still comparing, so holding the price for {hours} hours removes the pressure to decide now.",
-    "skip_reason_soon": "Flying within {days} days, so the passenger is about to pay anyway and a hold adds little."
+    "show_fares": ["value", "basic"],
+    "show_reason": "Booked well ahead on a changeable fare and still comparing, so holding the price for {hours} hours removes the pressure to decide now.",
+    "skip_reason_soon": "Flying within {days} days, so the passenger is about to pay anyway and a hold adds little.",
+    "skip_reason_fare": "This fare is already flexible or committed, so a separate price hold adds little."
   }
 }

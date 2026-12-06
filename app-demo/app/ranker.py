@@ -23,9 +23,19 @@ class RuleRanker(Ranker):
         # context["score_sources"] is set by the Timing Engine. Normally it is
         # just the current stage. For late bookers it also pulls in some offers
         # from later stages (see timing.py).
+        features = context.get("features", [])
+        is_group = "adult_group" in features
+        group_offers = self._rules.get("group_offers", {}) if is_group else {}
+
         scores: dict[str, float] = {}
+        group_scored: set[str] = set()
         for source in context["score_sources"]:
-            weights = self._weights(context["segment"], source["stage"])
+            weights = dict(self._weights(context["segment"], source["stage"]))
+            # M16: a group of adults also sees group offers for this stage.
+            for offer_id, weight in group_offers.get(source["stage"], {}).items():
+                if weights.get(offer_id, 0.0) < weight:
+                    group_scored.add(offer_id)
+                weights[offer_id] = max(weights.get(offer_id, 0.0), weight)
             for offer_id, weight in weights.items():
                 if source["only"] is not None and offer_id not in source["only"]:
                     continue
@@ -42,14 +52,16 @@ class RuleRanker(Ranker):
             results.append({
                 "offer_id": offer_id,
                 "score": round(min(score, 1.0), 2),
-                "reason": self._reason(context["segment"], offer_id),
+                "reason": self._reason(context["segment"], offer_id, offer_id in group_scored),
                 "bundle": offer["bundle"],
             })
         results.sort(key=lambda r: (-r["score"], r["offer_id"]))
         return results
 
-    def _reason(self, segment: str, offer_id: str) -> str:
+    def _reason(self, segment: str, offer_id: str, is_group: bool = False) -> str:
         reasons = self._rules["reasons"]
+        if is_group and f"group.{offer_id}" in reasons:
+            return reasons[f"group.{offer_id}"]
         return (reasons.get(f"{segment}.{offer_id}")
                 or reasons.get(f"default.{offer_id}")
                 or reasons["fallback"])

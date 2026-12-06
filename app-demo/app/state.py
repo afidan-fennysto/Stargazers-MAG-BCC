@@ -1,7 +1,7 @@
 """In-memory anti-spam state: the frequency cap and the dismissal list.
 
 MVP: this is just two dicts, and it is lost when the server restarts.
-FINALS: needs a persistent per-passenger store (see app-demo/FINALS.md).
+FINALS: needs a persistent per-passenger store (see app-demo/docs/FINALS.md).
 """
 
 

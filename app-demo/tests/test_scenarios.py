@@ -16,8 +16,13 @@ def test_corporate_hop_hides_family_and_holiday_promos(engine):
     assert "holiday_promo" not in hero_ids(r)
 
 
-def test_weekend_shopper_quiet_at_booking_then_10kg_at_t24h(engine):
-    assert engine.decide("DEMO02", "web", "booking")["quiet"] is True
+def test_weekend_shopper_no_priority_at_booking_then_10kg_at_t24h(engine):
+    # M5/M10: no pushed priority at booking, but the web demo shows one soft,
+    # clearly-labelled "available, not a priority" suggestion so it does not
+    # look broken. Email stays fully silent. The baggage reminder is at T-24h.
+    web = engine.decide("DEMO02", "web", "booking")
+    assert web["soft"] is True and len(web["hero"]) == 1 and web["hero"][0]["soft"] is True
+    assert engine.decide("DEMO02", "email", "booking")["quiet"] is True
     assert hero_ids(engine.decide("DEMO02", "web", "T-24h")) == ["baggage_10kg"]
 
 

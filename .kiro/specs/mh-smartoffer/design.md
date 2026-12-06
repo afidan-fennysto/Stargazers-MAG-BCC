@@ -144,12 +144,16 @@ Segments match the dashboard rows.
 | S4 | Long Flights (7+ hrs) | Family Holiday |
 | S5 | Long Flights (7+ hrs) | KLIA Transit / Layover |
 
+**Features and multi-category (M4/M15, built 2026-12-05).** A passenger is described by a set of **feature tags** they can hold several of at once (`enrich_member`, `work_email`/`personal_email`, `family`, `has_infant`, `has_child`, `solo_adult`, `adult_group`, `early_booker`/`late_booker`, `connecting_klia`, `short_flight`/`long_flight`, `weekend_trip`/`weekday_trip`, `business_cabin`, `full_flight`). `context_filter.derive_features()` builds the list; `pick_segment` derives the S1..S5 reporting segment **from** the features (same five outcomes as before, so the dashboard is unchanged). The `/decide` response carries a plain `features` list and the demo panel prints it ("This passenger is described by: work email, short flight, ..."), which is how the demo answers "why was this shown". The plain labels live in `rules.json: feature_names`. The feature set itself is an open question (Q15).
+
 Ordered suppression rules, each logged with a reason:
 
 1. Solo adult with no infant: remove infant and baby items (M1).
 2. Business cabin or Enrich Gold+: remove Golden Lounge.
 3. Company email or short weekday trip: remove holiday and tour promotions.
-4. Passenger already holds the item: remove it.
+4. No child travelling: remove child-specific offers (M11).
+5. **Cannot be fulfilled (M16/M17):** remove partner offers (for example an airport ride) where the destination has no partner (`fulfilment.partner_destinations`), and hold seat/upgrade offers when the flight is nearly full (`fulfilment.full_flight_seats_left_max`). The partner list and threshold are illustrative placeholders (Q26, Q27, Q28).
+6. Passenger already holds the item: remove it.
 
 The production design splits data into a daily batch (history by Enrich ID, read at login) and a small real-time feed (stock, active trip, dismissals) to keep cloud cost low. In the MVP both come from fixtures, and the split is described in the slides.
 
@@ -166,10 +170,12 @@ Scores the remaining add-ons and returns the top 1-2. Weights live in `config/ru
 | S1 Short / Work | Extra legroom seat (Booking), Golden Lounge (T-24h) |
 | S2 Short / Weekend | 10kg return-leg baggage (T-24h) |
 | S3 Long / Work | Extra legroom + lounge, MHupgrade (T-72h) |
-| S4 Long / Family | Seats together, extra baggage, standard seat + 10kg bundle |
+| S4 Long / Family | Seats together, extra baggage, standard seat + 10kg bundle, child meal, child baggage |
 | S5 KLIA Transit | 3-hour KLIA Golden Lounge pass, KLIA Ekspres transfer |
 
-Bundles get a 15% discount. Each result is `{ offer_id, score, reason, bundle }`, and the `reason` text appears in the demo.
+**Child offers (M11)** — `child_meal` and `child_baggage` (illustrative prices RM 35 and RM 60) are scored in the S4 family stages and suppressed unless a child travels. **Group offers (M16)** — when the `adult_group` feature is present, `ranker.py` overlays a `group_offers` table (seats together, shared baggage bundle) on top of the segment scores, so a group no longer falls through to defaults. Both sets of values are illustrative placeholders (Q23, Q25).
+
+Bundles get a 15% discount. Each result is `{ offer_id, score, reason, bundle }`, and the `reason` text appears in the demo. A soft-fallback card (see Timing Engine) also carries `soft: true` and a `soft_label`.
 
 Offer catalogue from the live checkout screenshots (F1). Prices are the "From" prices shown on the site.
 
@@ -209,6 +215,8 @@ stateDiagram-v2
 Stage ids used by the API: `booking`, `T-14d` (early bookers only), `T-72h` (skipped for late bookers), `T-24h`, `pre_landing` (KLIA transit only), `arrival`. The four-stage diagram above is the main flow. `T-14d` and `pre_landing` are the lead-time and transit rules from the table, given their own ids so they can be tested and shown on the demo timeline.
 
 Anti-spam: a counter allows at most 1-2 messages per stage, and a dismissal list blocks repeats of a closed or ignored offer. The MVP keeps both in memory. FINALS needs a persistent store.
+
+**Soft fallback (M5/M10, built 2026-12-05).** When a stage applies to a passenger but nothing scores high enough to recommend (deliberate quiet), `engine._soft_fallback()` shows, on pull channels only, one gentle card chosen by the passenger's features from `rules.json: soft_fallback`, flagged `soft: true` and labelled "available, not a priority for this trip". Push channels stay fully silent, and the soft card never counts toward the reminder limit. This keeps "Prioritise, Don't Delete" honest while stopping a live demo from looking broken. The feature→offer mapping is illustrative (Q17/Q21).
 
 ### Experiment assignment
 
@@ -257,7 +265,7 @@ Response:
 - Errors: unknown PNR is 404. An invalid channel, stage, group or event type is 422. A PNR with a missing field is 422 naming the field.
 
 `POST /events` records `viewed`, `clicked`, `drawer_opened`, `dismissed`, `bought`, `refunded`. A `dismissed` event stops that offer being promoted again for that passenger.
-`GET /scenarios` lists the six demo passengers. `GET /stages` lists the stages. `POST /reset` clears the demo state.
+`GET /scenarios` lists the six demo passengers. `GET /stages` lists the stages. `POST /reset` clears the demo state. `GET /demo-economics` returns the illustrative attach-rate assumptions the side-by-side view uses for its revenue tally (3E.1).
 
 ## Data flow
 
@@ -384,13 +392,13 @@ flowchart LR
 |------|------|-----------------------|--------------------------|
 | Landing | `ui/index.html` | Chooses the booking demo or the side-by-side view. Reads the glossary | Nothing |
 | 1. Search flights | `booking/search.html` | Picks a demo traveller (prefills all textboxes) or fills in from, to, dates, passengers, cabin | Nothing yet. Validates dates and airports on the client |
-| 2a. Departing flight | `booking/departing.html` | Picks a flight from all options, then Economy Value / Basic / Flex or Business, and presses Done | `POST /travel/search`; on Done, `POST /flight-popup` decides whether to show the upgrade pop-up |
+| 2a. Departing flight | `booking/departing.html` | Picks a flight from all options, then Economy Value / Basic / Flex, or Business (which opens into the illustrative Business Saver / Business Flex sub-fares, M8), and presses Done | `POST /travel/search`; on Done, `POST /flight-popup` decides whether to show the upgrade pop-up |
 | 2b. Returning flight | `booking/returning.html` | Same for the return leg (return trips only). Shows the chosen departing flight at the top | `POST /travel/search`; `POST /flight-popup` (suppressed if the pop-up was already shown) |
 | 3. Passenger details | `booking/passengers.html` | Fills a side-panel form per traveller (title, names, frequent flyer programme and number) and the contact email and mobile. Enrich sign-up prompt shown only to non-members | `POST /detect-email` as the visitor types |
 | 4. Extra services | `booking/extras.html` | Sees "Recommended for you" (with images) and "All add-ons", plus a Fare Freeze toggle. Adds or dismisses. Can switch to the current checkout | `POST /decide` with the full booking; `POST /fare-freeze` for the Fare Freeze toggle |
 | 5. Review and pay | `booking/review.html` | Reviews the trip and add-ons, chooses travel insurance (if offered), "pays", gets a booking reference | `POST /travel-insurance` decides whether to offer insurance |
 | 6. After booking | `booking/journey.html` | Walks through the time before the trip | `POST /decide` per time point with `preview: true` for web and email |
-| Side-by-side | `ui/compare.html` | The earlier comparison view, reworded in plain language | `POST /decide` with `pnr_id` |
+| Side-by-side | `ui/compare.html` | The comparison view in plain language, plus the judge-review evidence (3E): an illustrative revenue tally, correct-silence framing, an honest note on the weak email signal, and one success metric with two guardrails | `POST /decide` with `pnr_id`, `GET /demo-economics` |
 
 The departing and returning pages share one script, `booking/flightpage.js`, called with the leg name. Both map to the single "Flight" step in the step bar, as on the real site. A shared `booking.css` and `booking.js` hold the header, the step bar, the demo panel, the session state, the image helper, and the API helpers. Page state is kept in the browser's `sessionStorage` (Requirement 16.15).
 
@@ -401,7 +409,7 @@ These three middleware decisions live in `app/moments.py` and read thresholds fr
 | Feature | Where | The middleware shows it when... | ...and hides it when |
 |---------|-------|---------------------------------|----------------------|
 | Upgrade pop-up ("Experience comfort") | After choosing a flight | A cheaper cabin (Value or Basic) was chosen and it has not been shown yet | The passenger chose Flex or Business, it was already shown this booking, or the passenger closed it. So the same deal is never pushed twice |
-| Fare Freeze | Extra services page | The trip is booked at least 7 days ahead, so holding the price is worth it | Within a few days of departure, when the passenger is about to pay anyway |
+| Fare Freeze | Extra services page | The trip is booked at least 7 days ahead AND on a changeable fare (value/basic) where a hold is worth it (M9) | Within a few days of departure, or on an already-flexible fare, so it is not on every booking |
 | Travel insurance | Payment page | A newer or occasional traveller with no sign of existing cover | A frequent flyer (Gold or Platinum), who is likely already covered, or a passenger who already holds insurance |
 
 Each extra-service card shows an image, using the webp images supplied in the research folder and copied to `ui/assets/img/`. Offers in `config/offers.json` carry an `image` field. (The search page does not use these images.)
@@ -434,7 +442,7 @@ The middleware still works on the same clues as before. A new adapter, `app/book
 | Days before departure | Departure date, today | Early booker: 60 days or more. Last-minute booker: under 2 days |
 | Party | Adults, children, infants | One adult and nobody else is a solo adult. Any child or infant is a family. Has infant is true when infants is above zero |
 | Work or personal email | Contact email | Personal when the domain is a known personal provider or ends in an educational suffix (lists in `rules.json`). Anything else is a work email |
-| Cabin | Fare choice | Business when the Business fare is chosen, otherwise Economy |
+| Cabin | Fare choice | Business when a Business fare is chosen (`business`, `business_saver` or `business_flex`), otherwise Economy |
 | Already included add-ons | Fare family | Economy Flex already includes a free standard seat and 35kg baggage, so the seat + 10kg bundle is not offered |
 | Enrich tier | Frequent flyer number | Looked up in `fixtures/profiles.json`. An unknown number counts as no tier. The demo tool can override it |
 | Flight for the stock check | Flight choice | Stock is looked up per flight. Flight MH1106 has no extra legroom left |
@@ -513,9 +521,8 @@ Stargazers-MAG-BCC/
 │  ├─ ui/                         # index.html (landing), compare.html, booking/ (6 pages + shared css/js)
 │  ├─ tests/                      # pytest
 │  ├─ out/                        # events.jsonl (git-ignored)
-│  ├─ IMPLEMENTATION.md           # how to read and change the code
-│  ├─ FINALS.md                   # what is a placeholder and what it needs from MAG
-│  └─ run.cmd, setup.cmd, test.cmd, requirements.txt
+│  ├─ docs/                       # CHANGELOG.md (feature guide + changelog), FLOWCHART.md, FINALS.md
+│  └─ run.cmd, setup.cmd, test.cmd, e2e.cmd, requirements.txt
 ├─ research/            # confidential, NOT in git (listed in .gitignore)
 └─ README.md
 ```
@@ -560,13 +567,15 @@ Stargazers-MAG-BCC/
 | Area | Status |
 |------|--------|
 | MVP middleware (filter, stock gate, ranker, timing, A/B, frequency cap, dismissals, reward stub) | Built |
-| API: `/decide`, `/events`, `/scenarios`, `/stages`, `/reset` | Built and checked over HTTP |
+| API: `/decide`, `/events`, `/scenarios`, `/stages`, `/reset`, `/demo-economics` | Built and checked over HTTP |
 | Demo page | Built. JavaScript syntax checked. Not yet clicked through in a browser |
-| Tests | 129 Python tests and 17 browser checks passing |
-| FINALS stubs | Built (`ports/finals.py`), documented in `app-demo/FINALS.md` |
-| Walkthrough for the team | `app-demo/IMPLEMENTATION.md` |
+| Tests | 164 Python tests and 21 browser checks passing |
+| FINALS stubs | Built (`ports/finals.py`), documented in `app-demo/docs/FINALS.md` |
+| Walkthrough for the team | `app-demo/docs/CHANGELOG.md` (feature guide + changelog), `app-demo/docs/FLOWCHART.md` (diagrams) |
 | Mentor guidance file | Created, M1 to M3 logged, Q1 to Q8 open |
-| Booking demo pages (6 steps), form-to-middleware adapter, plain-language labels | Built. 17 browser checks in Edge pass, 129 Python tests pass. Needs a human click-through (task 3B.14) |
+| Booking demo pages (6 steps), form-to-middleware adapter, plain-language labels | Built. 21 browser checks in Edge pass, 164 Python tests pass. Needs a human click-through (task 3B.14) |
+| 2026-12-03 mentor-review features (M4/M5/M15 real; M8/M9/M11/M16/M17/M20 illustrative placeholders) | Built and tested (`tests/test_meeting_features.py`, 2 browser checks). See the changelog in `mentor-guidance.md` Section 5 |
+| Presentation polish (real MAG logo with permission, horizontal before-trip timeline with web/email/mobile channels) and judge-review hardening (3E: revenue tally, honest lift/email labelling, correct-silence framing, one success metric + two guardrails) | Built and tested. See the 2026-12-06 entries in `mentor-guidance.md` Section 5 |
 | Slides, dashboard fixes, numbers freeze | Not started |
 
 Differences from the first design draft, kept for traceability: two extra stages (`T-14d` for early bookers and `pre_landing` for KLIA transit) make the lead-time and transit rules testable; a sixth demo passenger shows the upgrade reward; `/stages` and `/reset` were added for the demo page; the drawer lists offers at list price and only hero bundles get the 15% discount.

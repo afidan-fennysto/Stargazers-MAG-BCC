@@ -68,6 +68,7 @@
     c.append(el("h3", "", card.title));
     c.append(el("div", "muted small", card.description));
     if (isRec) {
+      if (card.soft && card.soft_label) c.append(el("div", "promo", card.soft_label));
       c.append(el("div", "why", "Why we suggest this: " + card.reason));
       if (card.promoted_after_stock_gate) c.append(el("div", "promo", "Shown because a better choice is sold out"));
     }
@@ -128,8 +129,10 @@
     head.append(sw);
 
     if (mode === "smart" && data.hero.length) {
-      const t = el("div", "rec-title"); add(t, el("h2", "", "Recommended for you"), el("span", "pill", "MH SmartOffer"));
+      const t = el("div", "rec-title");
+      add(t, el("h2", "", data.soft ? "Available for you" : "Recommended for you"), el("span", "pill", "MH SmartOffer"));
       head.append(t);
+      if (data.soft) head.append(el("p", "muted small", "Nothing is a priority for this trip right now, so this is just an option, not a push."));
       const grid = el("div", "rec-grid");
       data.hero.forEach(c => grid.append(addonCard(c, true)));
       head.append(grid);
@@ -192,6 +195,14 @@
     const a = MH.section("What MH SmartOffer sees");
     a.append(MH.list(data.explanations));
 
+    // M4/M15: the feature tags this passenger holds. A customer is a checklist
+    // of plain facts, not one fixed box, and the segment is derived from them.
+    let feat = null;
+    if (data.features && data.features.length) {
+      feat = MH.section("This passenger is described by");
+      feat.append(MH.list(data.features));
+    }
+
     const b = MH.section(mode === "smart" ? "What it recommends and why" : "You are looking at today's checkout");
     if (mode === "smart") {
       if (data.hero.length) {
@@ -215,7 +226,7 @@
       ff.append(el("div", "", freeze.show ? freeze.reason : ("Not shown. " + freeze.reason)));
     } else ff.append(MH.note("Fare Freeze is only decided when MH SmartOffer is on."));
 
-    add(body, a, b, c, d, ff, MH.tools(loadDecision));
+    add(body, a, feat, b, c, d, ff, MH.tools(loadDecision));
   }
 
   await loadDecision();

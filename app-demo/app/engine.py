@@ -85,7 +85,10 @@ class Engine:
             "segment_name": segment_name,
             "stage_label": timing.get_stage(self.rules, stage)["label"],
             "context": context_summary(ctx, pnr),
-            "explanations": explain(ctx, pnr, segment_name),
+            "features": self.rules.get("feature_names") and [
+                self.rules["feature_names"].get(f, f) for f in ctx.get("features", [])
+            ] or [],
+            "explanations": explain(ctx, pnr, segment_name, self.rules),
         })
 
         if not preview:
@@ -166,6 +169,7 @@ class Engine:
             "quiet": is_push,
             "quiet_reason": ("Current checkout: the existing experience sends no personalised email."
                              if is_push else None),
+            "soft": False,
             "hero": [],
             "drawer": [] if is_push else [self._card(o) for o in static],
             "suppressed": [], "removed_by_stock": [], "sold_out_items": [], "upgrade_reward": None,
@@ -205,6 +209,7 @@ class Engine:
             hero_without_gate = {r["offer_id"] for r in timing.pick_hero(not_dismissed(ranked_no_gate), rules)}
 
         quiet_reason = None
+        soft = False
         if not applicable:
             quiet_reason = not_applicable_reason
         elif not hero_scored:
@@ -214,6 +219,17 @@ class Engine:
             else:
                 quiet_reason = ("Every relevant offer is already held, sold out, dismissed, "
                                 "or not relevant enough to recommend.")
+            # M5/M10 soft fallback: the stage DOES apply but nothing scored high
+            # enough to push. Rather than look broken in a live demo, offer one
+            # gentle, clearly-labelled "available, not a priority" suggestion
+            # derived from the passenger's features. A soft card is never a
+            # pushed hero: it is suppressed on push channels and does not count
+            # toward the reminder limit.
+            soft_card = self._soft_fallback(ctx, in_stock)
+            if soft_card is not None and not is_push:
+                hero_scored = [soft_card]
+                soft = True
+                quiet_reason = None
 
         # Anti-spam: the reminder limit applies to push channels only, and never to a preview
         if is_push and hero_scored and not preview:
@@ -241,6 +257,7 @@ class Engine:
             "decision_id": decision_id, "group": "treatment", "segment": ctx["segment"],
             "stage": stage_id, "channel": channel,
             "quiet": not hero, "quiet_reason": quiet_reason,
+            "soft": soft,
             "hero": hero, "drawer": drawer,
             "suppressed": suppressed_log,
             "removed_by_stock": [o["id"] for o in sold_out],
@@ -248,6 +265,32 @@ class Engine:
             "upgrade_reward": reward,
             "stage_applies": applicable,
         }
+
+    def _soft_fallback(self, ctx: dict, in_stock: list[dict]) -> dict | None:
+        """One gentle, clearly-labelled suggestion when nothing scored as a hero (M5).
+
+        Picks an offer by the passenger's features, from config. Returns a
+        scored-card dict shaped like the ranker's output, flagged soft, or None
+        if the fallback is disabled or the chosen offer is not available.
+        """
+        cfg = self.rules.get("soft_fallback", {})
+        if not cfg.get("enabled"):
+            return None
+        available = {o["id"] for o in in_stock if not o.get("included") and o["drawer"]}
+        by_feature = cfg.get("by_feature", {})
+        offer_id = None
+        for feature in ctx.get("features", []):
+            candidate = by_feature.get(feature)
+            if candidate and candidate in available:
+                offer_id = candidate
+                break
+        if offer_id is None:
+            default = cfg.get("default_offer")
+            offer_id = default if default in available else None
+        if offer_id is None:
+            return None
+        return {"offer_id": offer_id, "score": 0.0, "reason": cfg["reason"],
+                "bundle": self.offers_by_id[offer_id]["bundle"], "soft": True}
 
     # ------------------------------------------------------------------ cards
     def _card(self, offer: dict) -> dict:
@@ -263,6 +306,8 @@ class Engine:
         card = self._card(offer)
         card["reason"] = scored["reason"]
         card["score"] = scored["score"]
+        card["soft"] = scored.get("soft", False)
+        card["soft_label"] = self.rules.get("soft_fallback", {}).get("label") if scored.get("soft") else None
         card["promoted_after_stock_gate"] = scored["offer_id"] not in hero_without_gate
         card["discount_pct"] = None
         card["offer_price_myr"] = None

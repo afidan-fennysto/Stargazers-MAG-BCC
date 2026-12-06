@@ -23,13 +23,29 @@ def test_arrival_offers_a_ride(make_engine):
     assert hero_ids(decide(eng, "arrival")) == ["journify_ride"]
 
 
-def test_weekend_shopper_is_quiet_at_booking_but_gets_baggage_at_t24h(make_engine):
+def test_weekend_shopper_no_priority_at_booking_but_a_soft_option_on_web(make_engine):
+    # M5/M10: the booking stage is deliberately quiet for a weekend shopper
+    # (no pushed hero), but on a pull channel the demo surfaces one gentle,
+    # clearly-labelled "available, not a priority" suggestion instead of looking
+    # broken. The baggage reminder still arrives at T-24h.
     eng = make_engine([base_pnr(email_type="personal", travel_days="weekend", duration_hours=2.5)])
     booking = decide(eng, "booking")
-    assert booking["quiet"] is True and booking["hero"] == []
-    assert booking["quiet_reason"]
+    assert len(booking["hero"]) == 1
+    assert booking["soft"] is True
+    assert booking["hero"][0]["soft"] is True
+    assert booking["hero"][0]["soft_label"]
     assert booking["drawer"], "quiet must not hide the drawer on pull channels"
     assert hero_ids(decide(eng, "T-24h")) == ["baggage_10kg"]
+
+
+def test_weekend_shopper_stays_silent_at_booking_on_push_channels(make_engine):
+    # A soft card is a pull-channel courtesy only. A push channel (email) must
+    # still stay fully silent: deliberate quiet means no pushed message.
+    eng = make_engine([base_pnr(email_type="personal", travel_days="weekend", duration_hours=2.5)])
+    booking = decide(eng, "booking", channel="email")
+    assert booking["quiet"] is True and booking["hero"] == []
+    assert booking["soft"] is False
+    assert booking["quiet_reason"]
 
 
 # --- lead-time rules --------------------------------------------------------

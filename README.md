@@ -47,8 +47,9 @@ A small working middleware that ranks and times ancillary offers on **fake data*
 | Path | What it is |
 |---|---|
 | `app-demo/` | The MVP: decision logic, mock data, demo page, tests |
-| `app-demo/IMPLEMENTATION.md` | **Start here** to read and change the code |
-| `app-demo/FINALS.md` | What is a placeholder until (and if) we reach the finals |
+| `app-demo/docs/CHANGELOG.md` | **Start here** — the features explained, the changelog, and the code guide |
+| `app-demo/docs/FLOWCHART.md` | Diagrams of how a request flows through the system |
+| `app-demo/docs/FINALS.md` | What is a placeholder until (and if) we reach the finals |
 | `.kiro/specs/mh-smartoffer/` | The spec: requirements, design, tasks, and `mentor-guidance.md` |
 
 Run it (Windows, from the `app-demo` folder): `setup.cmd` once, then `run.cmd`, then open http://127.0.0.1:8000. Run the tests with `test.cmd`.

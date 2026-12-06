@@ -354,7 +354,10 @@ def test_corporate_day_trip(engine, presets):
 def test_weekend_shopper(engine, presets):
     eng = engine
     booking = run(eng, presets, "weekend_shopper", "booking")
-    assert booking["quiet"] is True and booking["segment_name"] == "Short weekend trip"
+    # M5/M10: no pushed priority at booking, but the web demo shows one soft
+    # "available, not a priority" card so the screen is not blank.
+    assert booking["soft"] is True and booking["segment_name"] == "Short weekend trip"
+    assert len(booking["hero"]) == 1 and booking["hero"][0]["soft"] is True
     assert hero_ids(run(eng, presets, "weekend_shopper", "T-24h")) == ["baggage_10kg"]
 
 

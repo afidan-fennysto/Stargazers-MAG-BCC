@@ -3,7 +3,7 @@
 Rule from the spec (Requirement 15): a finals item gets an interface, a stub and
 a roadmap line. Real implementation starts only if the team is selected for the
 finals. Each class below shows which port it will fill and what MAG access it
-needs. See also app-demo/FINALS.md.
+needs. See also app-demo/docs/FINALS.md.
 """
 
 from ports.interfaces import (

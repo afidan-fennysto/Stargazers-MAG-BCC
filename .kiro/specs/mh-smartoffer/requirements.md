@@ -12,6 +12,10 @@ This spec covers every deliverable built from the research materials: the propos
 
 **Mentor.** Mentor Ahmad Mirza bin Mokhtar knows MAG and aviation better than the team. His facts are never contradicted; they override any research file or assumption in this spec.
 
+**Deadline (confirmed 2026-12-05).** The submission deadline is **9 December 2026, 9:00 AM**, with an internal target of finishing by **8 December**. The "8 December" in the 2026-12-03 meeting notes was the internal target, not the deadline (mentor M24, Q31 answered).
+
+**Completed since the 2026-12-03 mentor review.** The review (mentor M14) added behaviours now implemented. Confirmed items (features/multi-category M4/M15, soft fallback M5) are built for real; items needing values only the mentor can give (Business sub-fares M8, Fare Freeze rule M9, child offers M11, group offers and fulfilment suppression M16/M17, extra channels M20) are built as **illustrative placeholders** with made-up, clearly-labelled values, to be replaced by the mentor's answers (open questions Q19, Q20, Q23, Q25–Q28, Q30). Two later passes followed: a presentation polish (real MAG logo used with permission, a horizontal before-trip timeline with web/email/mobile channels) and a **judge-review hardening pass** (section 3E of the tasks) that added a counterfactual revenue tally, honest labelling of the lift and the email signal, a "correct silence" framing, and a single success metric plus two guardrails in the side-by-side compare view. The full changelog is Section 5 of `mentor-guidance.md`. Validation: 164 Python tests and 21 browser checks pass.
+
 ### Source materials
 
 | Source | What it gives us |
@@ -130,12 +134,14 @@ This spec covers every deliverable built from the research materials: the propos
 #### Acceptance Criteria
 
 1. THE MH SmartOffer engine SHALL derive context from PNR and Enrich data: flight length (1-2 hours or 7+ hours), solo or family party, email type (company or personal), days before departure, connecting itinerary, and Enrich tier.
-2. THE engine SHALL assign each passenger to one of these segments: Short Flights Work / Business, Short Flights Weekend Shopper, Long Flights Work / Business, Long Flights Family Holiday, Long Flights KLIA Transit / Layover.
+2. THE engine SHALL describe each passenger by a set of **features** (tags) they can hold several of at once (for example work email, short flight, has child, Enrich member), and SHALL derive the reporting segment from those features. The reporting segments remain: Short Flights Work / Business, Short Flights Weekend Shopper, Long Flights Work / Business, Long Flights Family Holiday, Long Flights KLIA Transit / Layover (mentor M4/M15, confirmed in the 2026-12-03 review).
 3. THE engine SHALL suppress baby and infant options for PNRs with a single adult and no infant.
 4. THE engine SHALL suppress Golden Lounge offers for Business class passengers and Enrich Gold+ members.
 5. THE engine SHALL suppress holiday and tour promotions for company-email PNRs and short weekday trips.
 6. THE engine SHALL build its segments natively in MABEL, using a daily batch for purchase history looked up by Enrich ID, and a real-time feed only for stock, active trip context, and dismissal tracking.
 7. THE engine SHALL NOT use third-party tracking data.
+8. THE engine SHALL suppress offers that cannot be fulfilled, with a plain reason, beyond zero stock: partner offers (for example an airport ride) where there is no partner at the destination, and seat or upgrade offers when the flight is nearly full (mentor M16/M17). The partner list and the capacity threshold in the MVP are illustrative placeholders, config-driven, pending the mentor (Q26, Q27, Q28).
+9. THE engine SHALL expose the passenger's features in its response and in the demo panel, so the demo can state plainly why an offer was shown or hidden ("shown because: work email + short flight").
 
 ### Requirement 5: Right Product (ranking, stock gate, drawer)
 
@@ -148,10 +154,13 @@ This spec covers every deliverable built from the research materials: the propos
 3. THE engine SHALL score the remaining add-ons for the passenger's segment and return the top 1-2 as hero cards.
 4. THE interface SHALL place every other add-on in a collapsed "View all add-ons" drawer on pull channels (web, Manage My Booking, app).
 5. THE engine SHALL NOT delete or hide any add-on from pull channels.
-6. ON push channels (email, notifications) THE engine SHALL send only the top 1-2 offers.
+6. ON push channels (email, notifications, and the illustrative WhatsApp/SMS/push channels from mentor M20) THE engine SHALL send only the top 1-2 offers.
+6a. WHEN a stage applies to a passenger but nothing scores high enough to recommend (deliberate quiet), THE engine SHALL, on pull channels only, show one gentle suggestion clearly labelled "available, not a priority for this trip", derived from the passenger's features, and SHALL keep push channels fully silent (mentor M5/M10, soft fallback). The soft suggestion SHALL NOT count toward the reminder limit.
 7. WHEN a passenger holding a pre-bought seat and baggage bundle takes an MHupgrade, THE engine SHALL apply the upgrade reward resolved in finding F4 instead of forfeiting the bundle without compensation.
 8. THE engine SHALL be able to present a bundle at a 15% discount and a single add-on, so bundle versus single acceptance can be compared.
 9. THE four scenarios in the mentor brief (Corporate 1-2h Hop, Weekend Shopper, KLIA Transit, Sold-Out Extra Legroom) SHALL each produce the action listed in the brief.
+10. THE engine SHALL offer child-specific add-ons (for example a child meal and a child baggage allowance) on a booking that includes a child, and SHALL suppress them otherwise (mentor M11). The offers and prices in the MVP are illustrative placeholders pending the mentor (Q23).
+11. THE engine SHALL offer group-appropriate add-ons (for example seats together and a shared baggage bundle) to a group of adults with no children, instead of falling through to defaults (mentor M16). The group scores in the MVP are illustrative pending the mentor (Q25).
 
 ### Requirement 6: Dynamic Timing (triggers and anti-spam)
 
@@ -210,7 +219,7 @@ This spec covers every deliverable built from the research materials: the propos
 1. THE test SHALL split eligible passengers 80% Treatment and 20% Control (static checkout).
 2. THE test SHALL be validated by MAG's Commercial Analytics and Data Science teams, with Product and CX sign-off.
 3. THE proposal SHALL recommend a 3-month pilot on 2-3 routes, including a 1-2 hour business route (for example KL-SIN) and a long-haul leisure route (for example KL-NRT).
-4. THE test SHALL track eight KPIs: ancillary attachment per passenger, ancillary RM per passenger, overall route conversion rate, recommendation acceptance rate, click-through rate, revenue per recommendation, customer satisfaction (positive and negative feedback), and refund/cancellation rate.
+4. THE test SHALL track eight KPIs: ancillary attachment per passenger, ancillary RM per passenger, overall route conversion rate, recommendation acceptance rate, click-through rate, revenue per recommendation, customer satisfaction (positive and negative feedback), and refund/cancellation rate. Revenue measures SHALL be reported as **incremental versus Control** (the Treatment-minus-Control lift), not raw revenue, and **dismiss rate** SHALL be a reported KPI, not only a pillar measure (mentor M19).
 5. THE test SHALL track pillar measures: segment accuracy and opt-out rate (Right People), buy rate, extra RM per passenger, and drawer "View all" fallback rate (Right Product), conversion by timing window and dismiss rate (Dynamic Timing).
 6. THE test SHALL define guardrails: CSI SHALL NOT fall below the 84% baseline, and refund rate SHALL NOT rise versus Control.
 
@@ -237,7 +246,7 @@ This spec covers every deliverable built from the research materials: the propos
 #### Acceptance Criteria
 
 1. THE demo page SHALL call the local MVP middleware and SHALL NOT call real MAG systems.
-2. THE prototype SHALL show the Old Way checkout (all eight cards, as in F1) next to the MH SmartOffer checkout for the same passenger.
+2. THE prototype SHALL show the Old Way checkout (all eight cards, as in F1) next to the MH SmartOffer checkout for the same passenger, with an illustrative per-passenger revenue tally (Old Way vs MH SmartOffer and the difference), a deliberately-quiet result framed as a correct decision, an honest note that the work-trip signal from the email domain is weak, and a single success metric (incremental ancillary revenue per passenger vs the holdout) with the two guardrails (CSI not below 84%, refund rate not up). The revenue tally SHALL be labelled an assumption to be validated by the pilot, not a forecast.
 3. THE prototype SHALL include these scenarios: 1-2 hour business hop, family long-haul flight, weekend shopper, KLIA transit, and sold-out extra legroom, plus a bundle holder who takes MHupgrade (to show the upgrade reward in 5.7).
 4. THE prototype SHALL show 1-2 hero cards and a collapsed "View all add-ons" drawer that opens to the remaining cards.
 5. THE prototype SHALL let the viewer move through the four trigger stages and see which offers appear, stay quiet, or change.
@@ -345,14 +354,14 @@ The following come from the screenshots in `research/Screenshots/` (search page,
 #### Acceptance Criteria
 
 1. THE extra-service cards SHALL use the images supplied in the research folder. (The search page SHALL NOT use these images.)
-2. WHEN a return trip is searched, THE demo SHALL show the departing flight and the returning flight on separate pages, each listing all flight options for that leg with the Economy fare families (Value, Basic, Flex) and Business.
+2. WHEN a return trip is searched, THE demo SHALL show the departing flight and the returning flight on separate pages, each listing all flight options for that leg with the Economy fare families (Value, Basic, Flex) and Business. Business SHALL open into sub-fares (illustrative: Business Saver and Business Flex), the same way Economy opens into families (mentor M8). The Business sub-fare names, inclusions and prices in the MVP are illustrative placeholders pending the mentor (Q19).
 3. WHEN the visitor finishes choosing a flight, THE middleware SHALL decide whether to show the "Upgrade to Economy Flex" pop-up.
 4. THE middleware SHALL show the upgrade pop-up at most once per booking, SHALL NOT show it when the passenger already chose Economy Flex or Business, and SHALL NOT show it again after the passenger closed it.
 5. THE passenger details form SHALL open in a side panel, matching the real page.
 6. THE Enrich sign-up prompt SHALL be shown only when the passenger has no Enrich number, and SHALL be hidden for a passenger who already has one.
 7. THE passenger form SHALL offer a frequent flyer programme choice that includes Enrich and another airline's programme; whether MAG reads another airline's number SHALL be recorded as an open question for the mentor.
 8. THE extra services page SHALL show an image on each service card, using the images supplied in the research folder.
-9. THE extra services page SHALL offer Fare Freeze as a middleware-controlled service: shown when the booking is far enough ahead to be worth holding, and hidden for a last-minute booking.
+9. THE extra services page SHALL offer Fare Freeze as a middleware-controlled service: shown when the booking is far enough ahead AND on a changeable fare where holding the price is worth it, and hidden for a last-minute booking or an already-flexible fare, so it does not appear on every booking (mentor M9). The exact rule in the MVP is an illustrative placeholder pending the mentor (Q20).
 10. THE payment page SHALL offer travel insurance as a middleware-controlled service: shown to newer or occasional travellers, and hidden for frequent flyers (Gold and Platinum) and for a passenger who already holds insurance, because it would then be redundant.
 11. EVERY new decision (pop-up, fare freeze, insurance) SHALL be explained in the demo panel in a full sentence, and SHALL be driven by thresholds in the config so the mentor can change them.
 12. THE images and flight data SHALL be labelled illustrative, except figures taken from the real booking pages.

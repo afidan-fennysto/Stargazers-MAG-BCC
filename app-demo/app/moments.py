@@ -62,7 +62,13 @@ def fare_freeze(ctx: dict, rules: dict, offers_by_id: dict) -> dict:
             "description": offer.get("description"), "hold_hours": cfg["hold_hours"],
             "price_pct_of_fare": cfg["price_pct_of_fare"]}
     lead = ctx.get("booking_lead_days", 0)
+    fare = ctx.get("fare")
 
     if lead < cfg["min_lead_days"]:
         return {**base, "show": False, "reason": cfg["skip_reason_soon"].format(days=cfg["min_lead_days"])}
+    # M9: Fare Freeze should not appear on every booking. Show it only for the
+    # changeable/undecided fares where holding the price is worth it.
+    show_fares = cfg.get("show_fares")
+    if show_fares is not None and fare is not None and fare not in show_fares:
+        return {**base, "show": False, "reason": cfg["skip_reason_fare"]}
     return {**base, "show": True, "reason": cfg["show_reason"].format(hours=cfg["hold_hours"])}
