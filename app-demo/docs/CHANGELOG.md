@@ -58,7 +58,9 @@ Some add-ons are wrong for a traveller and showing them looks careless. MH Smart
 
 MH SmartOffer scores the remaining add-ons for the traveller and shows the best **1-2 as "Recommended for you"**. Everything else stays reachable in a collapsed **"All add-ons"** list. Nothing is deleted — this is the "Prioritise, Don't Delete" rule. A bundle shown as a recommendation gets a 15% discount so bundle-vs-single uptake can be compared.
 
-**Config:** `rules.json` → `ranking`, `hero_max`, `hero_min_score`, `bundle_discount_pct`.
+Every add-on shows a price. Prices from the public checkout screenshots are exact; the rest are **logical mock prices** labelled "illustrative" (a stand-in for the demo, not a real Malaysia Airlines price). Where the real price depends on the traveller's choice, the card shows a "from" price and says it varies — for example the preferred seat (real page prices each seat position differently) and MHupgrade (depends on cabin and fare difference).
+
+**Config:** `rules.json` → `ranking`, `hero_max`, `hero_min_score`, `bundle_discount_pct`; prices in `config/offers.json`.
 
 ### 2.4 Drop sold-out items and promote the next best (Stock Gate)
 
@@ -127,46 +129,51 @@ The compare view (`compare.html`) is built to answer the questions a commercial 
 
 ## 3. Changelog
 
-Dated record of what was built. "Real" = fully built. "Illustrative" = built with placeholder values to be replaced by the mentor's answer; shown as "subject to confirmation" in the config and on screen.
+What changed, newest first, in plain words. "Real" means fully built. "Illustrative" means it works but uses made-up stand-in values, clearly labelled on screen, until the mentor gives the real ones.
 
-### 2026-12-06 — Judge-review hardening (compare view)
+### 2026-12-08 — Second mentor review (two tidy-ups)
 
-Five questions a MAG commercial lead or judge would ask, turned into fixes in the side-by-side comparison (feature 2.11). Validation after this release: **164 Python tests** (`test.cmd`) and **21 browser checks** (`e2e.cmd`) pass.
+Two small things the mentor asked for in the second review. (164 code tests and 23 browser tests pass.)
 
-| # | Question | Fix |
-|---|----------|-----|
-| 3E.1 | "Show the counterfactual, not the feature." | A per-passenger revenue tally: current checkout vs MH SmartOffer, with the difference. Driven by an illustrative attach-rate assumption in `rules.json` (`demo_economics`), exposed by `GET /demo-economics`. |
-| 3E.2 | "Where did the lift come from?" | The lift and attach numbers are labelled an assumption to be validated by the pilot, not a forecast, in the tally note and the config comment. |
-| 3E.3 | "What does correct silence look like, and the false-positive story?" | A quiet result is framed as a correct decision; the soft fallback is relabelled a demo-only courtesy, not a production push. |
-| 3E.4 | "Email as a work-trip signal is weak." | The demo panel names the email proxy as weak and lists stronger signals (corporate booking code, Enrich corporate tier, fare class). |
-| 3E.5 | "One success metric and one guardrail, not eight KPIs." | The view names the one success metric (extra ancillary revenue per passenger vs the holdout) and the two guardrails (CSI not below 84%, refunds not up); the eight stay as supporting. |
+- **Tidier trip timeline.** On the "before the trip" timeline, each channel (website, email, phone message) is now a drop-down you open one at a time, so a moment stays neat and you can focus on the channel you care about. The website channel opens by default; each summary shows the channel name and whether anything is shown or sent there.
+- **No more "price to be confirmed".** The mentor gave the go-ahead to use sensible mock prices, so every add-on now shows a price, each labelled "illustrative" (a stand-in, not a real Malaysia Airlines price). Where the real price depends on the traveller's choice (which seat, which cabin), the card shows a "from" price and says it varies, for example the preferred seat starts from an estimate because the real page prices each seat position differently.
 
-### 2026-12-06 — Demo presentation polish
+### 2026-12-06 — Made the demo easier to believe
 
-- **Real Malaysia Airlines logo** in the booking-page header (replacing the text wordmark), used with permission for this demonstration only. Every page still carries the "not the real website, illustrative mock data" banner. The logo is at `ui/assets/img/mh-logo.webp`.
-- **"What the traveller sees before the trip"** is now a **horizontal timeline**, read left to right. Each moment has a numbered marker on the rail (booking, 2 weeks before, 3 days before, 1 day before, before landing, on arrival) and shows three delivery columns — website, email, and **mobile messaging (WhatsApp / SMS / push)**. The mobile column is marked "only if the traveller agreed to be notified there" and the three channels are illustrative pending the mentor (Q30). No emojis are used.
+We added five things to the side-by-side comparison so a Malaysia Airlines reviewer can trust it, not just like it. (164 code tests and 21 browser tests pass.)
 
-### 2026-12-05 — Features from the mentor review (meeting 2026-12-03)
+- **Shows the money.** For the same traveller it now shows the expected extra-sales for the old checkout, for MH SmartOffer, and the difference between them.
+- **Honest about the numbers.** That money figure is clearly marked as an estimate to be proven by a real trial, not a promise.
+- **Explains silence.** When the system shows nothing on purpose, it says so and why, so an empty screen reads as a smart choice, not a bug.
+- **Honest about guessing work trips.** Where we guess "work trip" from the email address, we admit that is a weak clue and list the better clues a real system would use.
+- **One clear scoreboard.** It leads with the one number that decides success (extra money per passenger versus the group that keeps the old checkout) and two safety limits (keep satisfaction at or above 84%, and don't increase refunds). The other six measures stay as backup detail.
 
-Validation after this release: **163 Python tests** (`test.cmd`) and **21 browser checks** (`e2e.cmd`) pass.
+### 2026-12-06 — Made the demo look the part
 
-| Area | Change | Type | Mentor question |
-|------|--------|------|-----------------|
-| Traveller model (2.1) | A traveller is a set of feature tags; the five reporting groups are derived from them; features shown in the demo panel ("described by: …") | Real | Q15, Q16 |
-| Soft fallback (2.6) | One gentle "available, not a priority" card on the website when a moment is deliberately quiet; email/push stay silent | Real | Q17, Q21 |
-| Child offers (2.8) | Child meal and child baggage; hidden when no child travels | Illustrative | Q23 |
-| Group offers (2.8) | Seats-together and shared baggage for a group of adults | Illustrative | Q25 |
-| Fulfilment (2.7) | Partner offers hidden where no partner; seat/upgrade offers held when the flight is nearly full | Illustrative | Q26, Q27, Q28 |
-| Business sub-fares (2.9) | Business opens into Business Saver / Business Flex | Illustrative | Q19 |
-| Fare Freeze (2.9) | Shown only far-ahead on a changeable fare, not on every booking | Illustrative | Q20 |
-| Channels (2.10) | WhatsApp, SMS, push added as illustrative push channels alongside email | Illustrative | Q30 |
-| KPIs (2.10) | Revenue reported as incremental vs control; dismiss rate a reported KPI | Spec wording | — |
+- **Real Malaysia Airlines logo** on the booking pages (instead of plain text), allowed for this demo only. Every page still says clearly it is not the real website and uses mock data.
+- **A proper trip timeline.** "What the traveller sees before the trip" now reads left to right across the trip (booking, 2 weeks before, 3 days before, 1 day before, before landing, on arrival). For each point it shows what would appear on the website, in an email, and as a phone message (WhatsApp, SMS or app notification). The phone message is marked "only if the traveller agreed to be contacted there." Those phone channels are stand-ins until the mentor confirms them.
 
-The matching mentor-guidance entries are M4/M5/M8/M9/M11/M15/M16/M17/M19/M20, with the full detail and assumptions (A28–A37) in `.kiro/specs/mh-smartoffer/mentor-guidance.md`.
+### 2026-12-05 — Acted on the mentor's review (meeting 2026-12-03)
 
-### Earlier — the base prototype
+Changes the mentor asked for in the review. Some are final; some use stand-in values until he confirms the real ones.
 
-The decision pipeline (filter, stock gate, ranker, timing, A/B split, reminder cap, dismissals, upgrade reward), the six-page booking demo, the three checkout nudges (upgrade pop-up, Fare Freeze, travel insurance), the side-by-side comparison, the seven demo travellers, the ports and mock adapters, and the FINALS stubs.
+| What changed | In plain words | Status |
+|--------------|----------------|--------|
+| Traveller tags | A traveller is now described by several plain tags (work email, short flight, and so on), and the group is worked out from those tags. The demo shows them. | Real |
+| Gentle fallback | When a moment is deliberately quiet, the website shows one low-key "available, not a priority" option so it is not blank. Email and phone stay silent. | Real |
+| Child offers | A child meal and child baggage appear when a child is travelling, and are hidden otherwise. | Illustrative |
+| Group offers | A group of adults sees seats-together and a shared baggage option. | Illustrative |
+| Only offer what's deliverable | Partner offers are hidden where there is no partner, and seat or upgrade offers are held back when the flight is nearly full. | Illustrative |
+| Business sub-fares | Business now splits into Business Saver and Business Flex, like Economy's three fares. | Illustrative |
+| Fare Freeze | Only offered for trips booked well ahead on a changeable fare, instead of on every booking. | Illustrative |
+| More channels | WhatsApp, SMS and app notifications added alongside email. | Illustrative |
+| Clearer KPIs | Extra revenue is now reported against the comparison group, and the dismiss rate is reported too. | Wording |
+
+The full detail, with the mentor's questions still open, is in `.kiro/specs/mh-smartoffer/mentor-guidance.md`.
+
+### Earlier — the starting prototype
+
+The core engine (filter, sold-out check, ranking, timing, the 80/20 split, reminder limit, dismissals, upgrade reward), the six booking pages, the three checkout nudges (upgrade pop-up, Fare Freeze, travel insurance), the side-by-side comparison, the seven demo travellers, and the placeholder connections for the real systems (FINALS).
 
 ---
 
@@ -360,7 +367,7 @@ The `/decide` response carries `hero`, `drawer`, `suppressed`, `removed_by_stock
 | `test_booking.py` | Work-email detection, the form-to-clues adapter, flight search, the endpoints, all seven travellers |
 | `test_meeting_features.py` | The 2026-12-03 review features (2.1, 2.6, 2.7, 2.8, 2.9, 2.10) |
 
-`e2e.cmd` drives Microsoft Edge through all six booking pages for every traveller (21 checks, about 40 seconds), fails if any internal code shows on a page, and saves screenshots for the report to `out/screenshots/`.
+`e2e.cmd` drives Microsoft Edge through all six booking pages for every traveller (23 checks, about 50 seconds), fails if any internal code shows on a page, and saves screenshots for the report to `out/screenshots/`.
 
 To change a threshold or a price, edit `config/rules.json` or `config/offers.json` and re-run the tests — no code change needed. To add a demo traveller, copy an entry in `fixtures/demo_travellers.json` (and its Enrich number in `fixtures/profiles.json`) and add a test next to the others in `tests/test_booking.py`.
 

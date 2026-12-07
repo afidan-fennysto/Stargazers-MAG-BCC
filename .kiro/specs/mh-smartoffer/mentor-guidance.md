@@ -61,8 +61,10 @@ Each entry below records what was said, what it means in plain words, what it ch
 | M22 | Grade 60, demo-backup slides | applied | — |
 | M23 | Stay with Python | applied | — |
 | M24 | Deadline 9 Dec (target 8 Dec) | applied | — |
+| M25 | Collapsible channel menus on the before-trip timeline (2nd review) | applied | — |
+| M26 | Logical mock prices instead of "price to confirm" (2nd review) | applied (illustrative) | real prices later |
 
-"Applied (illustrative)" means the feature is built and tested with placeholder values, clearly labelled on screen, to be replaced by the mentor's answer. The 2026-12-05 changelog is in Section 5.
+"Applied (illustrative)" means the feature is built and tested with placeholder values, clearly labelled on screen, to be replaced by the mentor's answer. The changelog is in Section 5.
 
 ### M1: No baby or infant offers for a solo adult
 
@@ -304,7 +306,23 @@ Each entry below records what was said, what it means in plain words, what it ch
 
 > **On hold:** The mentor also suggested using AI to challenge the team's assumptions. Per the team's instruction this is **paused** and not yet turned into a task. Revisit after the items above.
 
-_Add new entries below as M25, M26 and so on._
+### M25: Collapsible channel menus on the before-trip timeline
+
+- **Date:** 2026-12-08 (second mentor review)
+- **Type:** mentor guidance (summary, not a verbatim quote).
+- **What was said:** On the before-trip timeline, make each channel (website, email, WhatsApp/phone) a collapsible drop-down so each moment looks neat and the viewer can focus on one channel at a time.
+- **Plain explanation:** The timeline already showed three channels side by side for each moment. The mentor wanted them tidier. Each channel is now a drop-down: a summary line with the channel name and a status pill (Shown / Sent / Silent), and the detail hidden until the viewer opens it. The website channel is open by default; email and mobile are closed. No behaviour changed, only the display.
+- **Changes:** `ui/booking/journey.html` (new `channelDrop()` helper; each channel rendered as a `<details>`), `ui/booking/booking.css` (`.chan-drop` summary, status pills, mobile variant). A browser test covers it (`test_journey_channels_are_collapsible_dropdowns`).
+- **Status:** applied.
+
+### M26: Logical mock prices instead of "price to confirm"
+
+- **Date:** 2026-12-08 (second mentor review)
+- **Type:** mentor guidance (summary, not a verbatim quote).
+- **What was said:** The mentor gave a green light to put logical mock prices on the add-ons that still read "price to confirm". He noted that for the preferred seat (where the real page lets you pick a seat position) the price may differ by position, so an estimate is fine.
+- **Plain explanation:** Every sellable add-on now shows a price so no card reads "price to confirm". The mock prices are chosen to sit sensibly against the known screenshot prices (extra baggage RM 136, golden lounge RM 299, KLIA Ekspres RM 50, bundles RM 183-409) and are each labelled "illustrative" on screen. Where the real price depends on the traveller's choice, the card shows a "from" price and says it varies: the preferred seat (from RM 35, varies by seat position) and MHupgrade (from RM 320, varies by cabin and fare difference).
+- **Changes:** `config/offers.json` — prices and notes for `extra_legroom_seat` (120), `preferred_seat` (from 35), `seats_together` (from 45), `baggage_10kg` (75), `lounge_3h` (160), `meal_upgrade` (45), `mhupgrade` (from 320), `journify_ride` (from 65); the two nudges (`infant_options`, `holiday_promo`) relabelled rather than priced. UI notes in `index.html` and `compare.html` updated. New assumption A39. A browser test checks no "price to be confirmed" shows on the extra-services page.
+- **Status:** applied as illustrative prices; real prices replace them when known.
 
 ---
 
@@ -385,6 +403,7 @@ These are the team's and the assistant's guesses. They are all in `app-demo/conf
 | A36 | **Illustrative (M20).** WhatsApp, SMS and app/web push are treated as push channels alongside email (top 1-2, frequency cap). Only email has a real preview; the others are placeholders and all need consent rules. | email, whatsapp, sms, push | `rules.json: push_channels` |
 | A37 | **Illustrative (M16).** A group of adults (no children) sees group offers (seats together, shared baggage bundle) on top of the segment scores. Scores are a guess. | see `group_offers` | `rules.json: group_offers` |
 | A38 | **Illustrative (3E.1/3E.2).** For the compare view's revenue tally only: a recommended top pick is modelled as bought about 42% of the time versus about 18% for the same card buried in the flat list. These are assumptions to be validated by the pilot, not a forecast or a measured result. | 0.18, 0.42 | `rules.json: demo_economics` |
+| A39 | **Illustrative (M26).** Mock prices for the add-ons that previously had no price, chosen to sit sensibly against the known screenshot prices. Seat and upgrade offers show a "from" price because the real price varies by seat position / cabin: extra legroom 120, preferred seat from 35, seats together from 45, 10kg baggage 75, 3-hour lounge 160, meal upgrade 45, MHupgrade from 320, Journify ride from 65. | see list | `config/offers.json` |
 
 The ranking scores (A9) are the biggest guess. They come from the scenario table in the mentor brief and the guidebook feature list, not from MAG data.
 
@@ -433,3 +452,14 @@ Five questions a MAG commercial lead or judge would ask, turned into fixes in th
 | 3E.5 | "One success metric and one guardrail, not eight KPIs." | The compare view names the one success metric (extra ancillary revenue per passenger vs the holdout) and the two guardrails (CSI not below 84%, refunds not up); the eight stay as supporting. | Framing |
 
 Files touched: `config/rules.json` (`demo_economics`), `app/main.py` (`GET /demo-economics`), `ui/compare.html`, `tests/test_api.py` (new test). Plain-language guard enforced: the word "Control" was reworded to "the current-checkout group / the holdout" in visitor-facing copy.
+
+### 2026-12-08 — second mentor review (M25, M26)
+
+Two tidy-ups the mentor asked for in the second review. Validation after this release: **164 Python tests pass** (`test.cmd`) and **23 browser checks pass** (`e2e.cmd`, Microsoft Edge).
+
+| Item | What changed | Type |
+|------|--------------|------|
+| M25 | Each channel on the before-trip timeline (website / email / mobile) is now a collapsible drop-down, so a moment stays neat and the viewer can focus on one channel. Website open by default; summary shows the channel and a Shown/Sent/Silent pill. | Display only |
+| M26 | Logical mock prices replace every "price to confirm", each labelled "illustrative". Seat and upgrade offers show a "from" price that varies by choice (preferred seat from RM 35 by seat position; MHupgrade from RM 320 by cabin/fare difference). | Illustrative |
+
+Files touched: `ui/booking/journey.html`, `ui/booking/booking.css` (M25); `config/offers.json`, `ui/index.html`, `ui/compare.html` (M26); `e2e/test_booking_flow.py` (two new browser tests). New assumption A39.

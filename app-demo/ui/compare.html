@@ -53,9 +53,11 @@
   @media (max-width:760px) { .tally-grid { grid-template-columns:1fr; } }
   .tally-box { border:1px solid #dde3ee; border-radius:12px; padding:12px 14px; }
   .tally-box.delta { background:var(--ok); border-color:#6bb27f; }
+  .tally-box.delta.delta-neg { background:#fdecec; border-color:#e0a1a1; }
   .tally-box .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
   .tally-box .val { font-size:26px; font-weight:800; color:var(--navy); margin-top:4px; }
   .tally-box.delta .val { color:#14532d; }
+  .tally-box.delta.delta-neg .val { color:#8a1c1c; }
   .tally-box .sub { font-size:12px; color:var(--muted); margin-top:4px; }
   .assume { font-size:12px; color:#9a5b00; background:var(--warn); border-radius:8px; padding:8px 10px; margin-top:6px; }
   .metric-row { display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid #eef1f5; font-size:13px; }
@@ -123,7 +125,7 @@
 
 <p class="footer-note">
   Passengers, bookings, stock and Enrich members are fake. Prices for the eight classic cards come from the public Malaysia Airlines
-  "Additional services" page. Offers marked "price to be confirmed" are named in our research but have no price in our sources.
+  "Additional services" page. Offers marked "illustrative" use logical mock prices for the demo, not real Malaysia Airlines prices.
   The rules that decide what is recommended are team assumptions until the mentor confirms them.
 </p>
 
@@ -250,10 +252,12 @@ function renderTally(oldR, smartR) {
     b.append(el("div", "lab", lab), el("div", "val", val), el("div", "sub", sub));
     return b;
   };
+  const deltaCls = delta >= 0 ? "delta" : "delta delta-neg";
+  const deltaSub = delta >= 0 ? "Extra ancillary revenue per passenger" : "Less ancillary revenue per passenger";
   grid.append(
     boxN("", "Current checkout", money(oldRev), "Flat list, no ranking"),
     boxN("", "With MH SmartOffer", money(smartRev), smartR.hero.length ? "Top 1-2 recommended" : "Nothing recommended here"),
-    boxN("delta", "Difference", (delta >= 0 ? "+" : "") + money(delta), "Extra ancillary revenue per passenger"),
+    boxN(deltaCls, "Difference", (delta >= 0 ? "+" : "\u2212") + money(Math.abs(delta)), deltaSub),
   );
   box.append(grid);
 

@@ -175,6 +175,12 @@ Tasks marked `*` are optional. Deadline: **9 December 2026, 9:00 AM** (confirmed
   - [x] 3E.5 "One success metric and one guardrail, not eight KPIs." The compare view names the one success metric (incremental ancillary RM per passenger vs Control) and the two guardrails (CSI not below 84%, refund rate not above Control); the eight stay as supporting
     - _Requirements: 9.4, 9.6_
 
+- [x] 3F. Second mentor review (built 2026-12-08). Two tidy-ups the mentor asked for
+  - [x] 3F.1 Make each channel on the before-trip timeline (website, email, mobile) a collapsible drop-down, so a moment looks neat and the viewer can focus on one channel (mentor M25). Website open by default; summary shows the channel and a Shown/Sent/Silent pill. `ui/booking/journey.html`, `booking.css`; browser test `test_journey_channels_are_collapsible_dropdowns`
+    - _Requirements: 16.12_
+  - [x] 3F.2 Replace every "price to confirm" with a logical mock price, each labelled illustrative; seat and upgrade offers show a "from" price that varies by choice (mentor M26). `config/offers.json`, `ui/index.html`, `ui/compare.html`; assumption A39; browser test `test_extra_services_have_no_price_to_be_confirmed`
+    - _Requirements: 16.18_
+
 - [ ] 4. Research and benchmarking (Aleeya)
   - [ ] 4.1 Capture current Malaysia Airlines checkout screens (already have the two "Additional services" screenshots) and note what is static
     - _Requirements: 2.3_

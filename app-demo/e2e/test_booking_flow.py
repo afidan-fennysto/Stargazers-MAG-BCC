@@ -155,6 +155,13 @@ def run_to_extras(page, base, preset_id, fare="value", folder=None):
     return page
 
 
+def switch_to_smart(page):
+    """The extra-services page now opens on the current checkout by default.
+    Click the 'With MH SmartOffer' tab to see the recommendations."""
+    page.click('button[data-mode="smart"]')
+    page.wait_for_selector('button[data-mode="smart"].on')
+
+
 # ---------------------------------------------------------------- search page
 def test_demo_traveller_fills_every_textbox(page, base):
     pick_preset(page, base, "corporate_day_trip")
@@ -268,6 +275,7 @@ def test_extra_services_cards_have_images(page, base):
 
 def test_fare_freeze_shown_for_a_far_ahead_booking(page, base):
     run_to_extras(page, base, "family_longhaul")  # booked 120 days ahead
+    switch_to_smart(page)                          # Fare Freeze is an MH SmartOffer decision
     page.wait_for_selector(".fare-freeze")
     assert "Fare Freeze" in page.inner_text(".fare-freeze")
     # the demo panel explains the Fare Freeze decision (headings are CSS-uppercased, so match loosely)
@@ -278,13 +286,15 @@ def test_fare_freeze_shown_for_a_far_ahead_booking(page, base):
 
 
 def test_current_checkout_has_no_fare_freeze_or_recommendations(page, base):
+    # The page opens on the current checkout by default: no recommendations, no fare freeze.
     run_to_extras(page, base, "corporate_day_trip")
-    page.wait_for_selector(".addon.rec")      # recommendations present in SmartOffer mode
-    page.click('button[data-mode="current"]')
-    # wait until the recommendations and the fare-freeze bar are gone
-    page.wait_for_function("() => document.querySelectorAll('.addon.rec').length === 0 && !document.querySelector('#fareFreeze')")
+    assert page.locator('button[data-mode="current"].on').count() == 1  # current is the default tab
     assert page.locator(".addon.rec").count() == 0
     assert page.locator("#fareFreeze").count() == 0
+    # switching to MH SmartOffer brings the recommendations in
+    switch_to_smart(page)
+    page.wait_for_selector(".addon.rec")
+    assert page.locator(".addon.rec").count() >= 1
 
 
 # ---------------------------------------------------------------- payment: travel insurance
@@ -386,6 +396,7 @@ def test_weekend_shopper_sees_a_soft_option_not_a_blank_page(page, base):
     # the web demo shows one gentle "available, not a priority" option so it does
     # not look broken.
     run_to_extras(page, base, "weekend_shopper")
+    switch_to_smart(page)
     page.wait_for_selector(".addon.rec")
     assert "not a priority" in page.inner_text(".addon.rec").lower()
     # the demo panel lists the passenger's feature tags
@@ -399,4 +410,57 @@ def test_landing_page_and_compare_use_plain_words(page, base):
     page.goto(base + "/ui/compare.html")
     page.wait_for_selector(".card")
     assert "With MH SmartOffer" in page.inner_text("body")
+    assert_plain(page)
+
+
+def test_extra_services_have_no_price_to_be_confirmed(page, base):
+    # 2nd mentor review: logical mock prices replace "price to be confirmed".
+    # Current checkout (the default) lists every static card.
+    run_to_extras(page, base, "corporate_day_trip")
+    page.wait_for_selector(".addon-grid .addon")
+    assert "to be confirmed" not in page.inner_text("#app").lower()
+    # In MH SmartOffer mode, open the full list too, so every recommended card
+    # and every drawer card is on the page, and confirm none says "to be confirmed".
+    switch_to_smart(page)
+    page.wait_for_selector(".addon.rec")
+    page.click("#viewAll")
+    page.wait_for_selector("#allAddons .addon")
+    assert "to be confirmed" not in page.inner_text("#app").lower()
+    # the preferred seat shows a 'from' price (it varies by seat position)
+    seat = page.inner_text('.addon[data-offer="preferred_seat"]')
+    assert "MYR" in seat and "to be confirmed" not in seat.lower()
+
+
+def test_view_all_addons_is_a_separate_button_in_smart_mode(page, base):
+    # The "View all add-ons" control is its own button under the price summary,
+    # separate from the recommendations, shown in MH SmartOffer mode.
+    run_to_extras(page, base, "corporate_day_trip")
+    switch_to_smart(page)
+    page.wait_for_selector(".addon.rec")
+    assert page.locator("#allAddons").count() == 0      # full list hidden at first
+    page.click("#viewAll")
+    page.wait_for_selector("#allAddons .addon")         # opens the full list
+    assert page.locator("#allAddons").count() == 1
+    page.click("#viewAll")                              # and closes it again
+    page.wait_for_function("() => !document.querySelector('#allAddons')")
+
+
+def test_journey_channels_are_collapsible_dropdowns(page, base):
+    # 2nd mentor review: each channel (website / email / mobile) is a drop-down.
+    run_to_extras(page, base, "bundle_buyer")
+    page.click("#toReview")
+    page.wait_for_selector("#payBtn")
+    page.click("#payBtn")
+    page.wait_for_selector("#confirmation .ref")
+    page.click("#toJourney")
+    page.wait_for_selector(".moment")
+    first = page.locator(".moment").first
+    # three channel drop-downs per moment; the website one is open by default
+    assert first.locator("details.chan-drop").count() == 3
+    assert first.locator("details.chan-drop[open]").count() == 1
+    # the email drop-down opens when its summary is clicked
+    email = first.locator("details.chan-drop", has_text="By email")
+    assert email.evaluate("d => d.open") is False
+    email.locator("summary").click()
+    assert email.evaluate("d => d.open") is True
     assert_plain(page)

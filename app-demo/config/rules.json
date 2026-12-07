@@ -118,7 +118,7 @@
       "id": "lounge_already_included",
       "label": "No lounge offer when the lounge is already included (Business cabin or Enrich Gold+)",
       "when_any": [ { "cabin": "business" }, { "enrich_tier": ["gold", "platinum"] } ],
-      "remove": ["golden_lounge", "lounge_3h", "legroom_lounge"]
+      "remove": ["golden_lounge", "lounge_3h", "legroom_lounge", "lounge_baggage"]
     },
     {
       "id": "no_holiday_promo_for_work_trips",
@@ -147,9 +147,9 @@
   "ranking": {
     "_note": "ranking[segment][stage][offer_id] = score from 0 to 1. A stage with an empty {} means: stay quiet on purpose. A stage that is missing falls back to ranking['*'].",
     "S1": {
-      "booking": { "extra_legroom_seat": 0.90, "preferred_seat": 0.65, "baggage_10kg": 0.60 },
+      "booking": { "extra_legroom_seat": 0.90, "preferred_seat": 0.65, "baggage_10kg": 0.60, "seat_meal": 0.58 },
       "T-72h": { "mhupgrade": 0.55 },
-      "T-24h": { "golden_lounge": 0.90, "baggage_10kg": 0.30 },
+      "T-24h": { "golden_lounge": 0.90, "lounge_baggage": 0.72, "baggage_10kg": 0.30 },
       "arrival": { "journify_ride": 0.50 }
     },
     "S2": {
@@ -159,13 +159,13 @@
       "arrival": {}
     },
     "S3": {
-      "booking": { "legroom_15kg": 0.80, "extra_legroom_seat": 0.70, "preferred_seat": 0.50 },
+      "booking": { "legroom_15kg": 0.80, "lounge_baggage": 0.74, "extra_legroom_seat": 0.70, "preferred_seat": 0.50 },
       "T-72h": { "mhupgrade": 0.75 },
-      "T-24h": { "golden_lounge": 0.65, "extra_baggage": 0.40 },
+      "T-24h": { "golden_lounge": 0.65, "lounge_baggage": 0.60, "extra_baggage": 0.40 },
       "arrival": { "journify_ride": 0.50 }
     },
     "S4": {
-      "booking": { "seats_together": 0.90, "std_seat_10kg": 0.80, "child_meal": 0.70, "meal_upgrade": 0.60, "child_baggage": 0.55, "infant_options": 0.52, "holiday_promo": 0.50 },
+      "booking": { "seats_together": 0.90, "std_seat_10kg": 0.80, "child_meal": 0.70, "seat_meal": 0.64, "meal_upgrade": 0.60, "child_baggage": 0.55, "infant_options": 0.52, "holiday_promo": 0.50 },
       "T-72h": { "mhupgrade": 0.30 },
       "T-24h": { "extra_baggage": 0.70, "child_baggage": 0.50, "baggage_10kg": 0.40 },
       "arrival": { "klia_ekspres": 0.30, "journify_ride": 0.45 }
@@ -224,6 +224,12 @@
     "group.seats_together": "Travelling as a group: keep everyone seated together",
     "group.std_seat_10kg": "Travelling as a group: seat and baggage bundle at a discount",
     "group.extra_baggage": "Travelling as a group: extra baggage booked ahead costs less",
+    "S1.lounge_baggage": "Short trip for work: lounge plus extra baggage in one bundle, for less",
+    "S3.lounge_baggage": "Long trip for work: lounge plus extra baggage in one bundle, for less",
+    "default.lounge_baggage": "Lounge and extra baggage together, for less than buying each",
+    "S1.seat_meal": "Short trip for work: a preferred seat and a meal in one bundle, for less",
+    "S4.seat_meal": "Family trip: a preferred seat and a meal in one bundle, for less",
+    "default.seat_meal": "A preferred seat and a meal together, for less than buying each",
     "fallback": "Relevant for this trip"
   },
 

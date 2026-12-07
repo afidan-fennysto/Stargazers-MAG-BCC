@@ -190,7 +190,7 @@ Offer catalogue from the live checkout screenshots (F1). Prices are the "From" p
 | Special assistance | Included |
 | KLIA Ekspres airport transfer | 50.00 |
 
-"Included" items and special assistance are never ranked as upsells. Offers such as MHupgrade, 3-hour lounge pass, and Journify rides appear in the briefs but not in the screenshots, so the MVP catalogue marks them "price to confirm" and does not show a number.
+"Included" items and special assistance are never ranked as upsells. Offers such as MHupgrade, the 3-hour lounge pass, and Journify rides appear in the briefs but not in the screenshots; the second mentor review (M26) gave a green light to use logical mock prices for them, so each now shows a price labelled "illustrative" (a "from" estimate where the real price varies by seat position or cabin). No card reads "price to confirm".
 
 ### Timing Engine (Dynamic Timing)
 
@@ -248,11 +248,11 @@ Response:
   "channel": "web",
   "quiet": false,
   "quiet_reason": null,
-  "hero": [ { "offer_id": "preferred_seat", "title": "Preferred seat", "from_myr": null,
-              "price_note": "price to confirm", "bundle": false, "discount_pct": null,
+  "hero": [ { "offer_id": "preferred_seat", "title": "Preferred seat", "from_myr": 35.0,
+              "price_note": "illustrative, from (varies by seat position)", "bundle": false, "discount_pct": null,
               "offer_price_myr": null, "score": 0.65, "promoted_after_stock_gate": false,
               "reason": "A preferred seat for this trip" } ],
-  "drawer": [ { "offer_id": "extra_baggage", "title": "Extra baggage", "from_myr": 89.64 } ],
+  "drawer": [ { "offer_id": "extra_baggage", "title": "Extra baggage", "from_myr": 136.0 } ],
   "suppressed": [ { "offer_id": "infant_options", "rule": "solo_adult_no_infant", "label": "..." } ],
   "removed_by_stock": [ "extra_legroom_seat", "legroom_lounge", "legroom_15kg" ],
   "upgrade_reward": null
@@ -371,7 +371,7 @@ The timeline is a proposal and needs a check with Mirza. His answer replaces it.
 
 ## Booking demo (imitates the Malaysia Airlines booking pages)
 
-The demo shows how the middleware would sit inside the real checkout. Each step is its own page under `app-demo/ui/booking/`. Everything the visitor types is sent to the middleware, which decides what to recommend. Layout and wording follow the real pages in the research screenshots, with our own styling, a text wordmark, and no MAG logos or images (decision D9).
+The demo shows how the middleware would sit inside the real checkout. Each step is its own page under `app-demo/ui/booking/`. Everything the visitor types is sent to the middleware, which decides what to recommend. Layout and wording follow the real pages in the research screenshots, with our own styling. The Malaysia Airlines logo is shown in the booking-page header, used with permission for this demonstration only (second mentor review); every page keeps the "not the real website, illustrative mock data" banner.
 
 ### Page flow
 
@@ -397,7 +397,7 @@ flowchart LR
 | 3. Passenger details | `booking/passengers.html` | Fills a side-panel form per traveller (title, names, frequent flyer programme and number) and the contact email and mobile. Enrich sign-up prompt shown only to non-members | `POST /detect-email` as the visitor types |
 | 4. Extra services | `booking/extras.html` | Sees "Recommended for you" (with images) and "All add-ons", plus a Fare Freeze toggle. Adds or dismisses. Can switch to the current checkout | `POST /decide` with the full booking; `POST /fare-freeze` for the Fare Freeze toggle |
 | 5. Review and pay | `booking/review.html` | Reviews the trip and add-ons, chooses travel insurance (if offered), "pays", gets a booking reference | `POST /travel-insurance` decides whether to offer insurance |
-| 6. After booking | `booking/journey.html` | Walks through the time before the trip | `POST /decide` per time point with `preview: true` for web and email |
+| 6. After booking | `booking/journey.html` | A horizontal timeline of the trip; each moment has three collapsible channel menus (website, email, mobile) | `POST /decide` per time point with `preview: true` for web, email and a mobile channel |
 | Side-by-side | `ui/compare.html` | The comparison view in plain language, plus the judge-review evidence (3E): an illustrative revenue tally, correct-silence framing, an honest note on the weak email signal, and one success metric with two guardrails | `POST /decide` with `pnr_id`, `GET /demo-economics` |
 
 The departing and returning pages share one script, `booking/flightpage.js`, called with the leg name. Both map to the single "Flight" step in the step bar, as on the real site. A shared `booking.css` and `booking.js` hold the header, the step bar, the demo panel, the session state, the image helper, and the API helpers. Page state is kept in the browser's `sessionStorage` (Requirement 16.15).
@@ -569,11 +569,11 @@ Stargazers-MAG-BCC/
 | MVP middleware (filter, stock gate, ranker, timing, A/B, frequency cap, dismissals, reward stub) | Built |
 | API: `/decide`, `/events`, `/scenarios`, `/stages`, `/reset`, `/demo-economics` | Built and checked over HTTP |
 | Demo page | Built. JavaScript syntax checked. Not yet clicked through in a browser |
-| Tests | 164 Python tests and 21 browser checks passing |
+| Tests | 164 Python tests and 23 browser checks passing |
 | FINALS stubs | Built (`ports/finals.py`), documented in `app-demo/docs/FINALS.md` |
 | Walkthrough for the team | `app-demo/docs/CHANGELOG.md` (feature guide + changelog), `app-demo/docs/FLOWCHART.md` (diagrams) |
 | Mentor guidance file | Created, M1 to M3 logged, Q1 to Q8 open |
-| Booking demo pages (6 steps), form-to-middleware adapter, plain-language labels | Built. 21 browser checks in Edge pass, 164 Python tests pass. Needs a human click-through (task 3B.14) |
+| Booking demo pages (6 steps), form-to-middleware adapter, plain-language labels | Built. 23 browser checks in Edge pass, 164 Python tests pass. Needs a human click-through (task 3B.14) |
 | 2026-12-03 mentor-review features (M4/M5/M15 real; M8/M9/M11/M16/M17/M20 illustrative placeholders) | Built and tested (`tests/test_meeting_features.py`, 2 browser checks). See the changelog in `mentor-guidance.md` Section 5 |
 | Presentation polish (real MAG logo with permission, horizontal before-trip timeline with web/email/mobile channels) and judge-review hardening (3E: revenue tally, honest lift/email labelling, correct-silence framing, one success metric + two guardrails) | Built and tested. See the 2026-12-06 entries in `mentor-guidance.md` Section 5 |
 | Slides, dashboard fixes, numbers freeze | Not started |

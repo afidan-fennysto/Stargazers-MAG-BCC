@@ -57,10 +57,6 @@
     return wrap;
   }
 
-  function chanTitle(label) {
-    return el("div", "chan-title", label);
-  }
-
   function moment(stage, web, mail, push, city, stepNo) {
     const off = !web.stage_applies;
     const c = el("section", "moment" + (off ? " off" : ""));
@@ -80,46 +76,58 @@
       return c;
     }
 
-    c.append(el("div", "chan-intro", "What the traveller could see at this moment, on each channel:"));
+    c.append(el("div", "chan-intro", "Open a channel to see what the traveller would get there at this moment."));
     const cols = el("div", "cols");
 
-    // Website (Manage booking)
-    const w = el("div", "chan");
-    w.append(chanTitle("On the website"));
-    w.append(el("div", "chan-sub", "When the traveller opens Manage booking."));
+    // Website (Manage booking) — open by default
+    const webBody = el("div");
+    webBody.append(el("div", "chan-sub", "When the traveller opens Manage booking."));
     if (web.hero.length) {
-      w.append(miniCards(web));
-      w.append(el("div", "small muted", "Every other add-on is still available under “View all add-ons”."));
-    } else w.append(el("div", "quiet-note", "Nothing is recommended here. " + (web.quiet_reason || "")));
-    if (web.upgrade_reward) w.append(el("div", "reward", "Upgrade reward: " + web.upgrade_reward.message));
+      webBody.append(miniCards(web));
+      webBody.append(el("div", "small muted", "Every other add-on is still available under “View all add-ons”."));
+    } else webBody.append(el("div", "quiet-note", "Nothing is recommended here. " + (web.quiet_reason || "")));
+    if (web.upgrade_reward) webBody.append(el("div", "reward", "Upgrade reward: " + web.upgrade_reward.message));
+    cols.append(channelDrop("On the website", web.hero.length ? "Shown" : "Silent", webBody, { open: true }));
 
     // Email
-    const m = el("div", "chan");
-    m.append(chanTitle("By email"));
-    m.append(el("div", "chan-sub", "A reminder sent to the traveller's inbox. This is only a preview; the demo sends nothing."));
+    const mailBody = el("div");
+    mailBody.append(el("div", "chan-sub", "A reminder sent to the traveller's inbox. This is only a preview; the demo sends nothing."));
     if (mail.hero.length) {
       const e = el("div", "email");
       e.append(el("div", "subject", "Subject: Your trip to " + city + " — " + mail.hero[0].title));
       mail.hero.forEach(x => e.append(el("div", "small", x.title + ". " + x.reason + ".")));
-      m.append(e);
-    } else m.append(el("div", "quiet-note", "No email is sent at this moment. " + (mail.quiet_reason || "")));
+      mailBody.append(e);
+    } else mailBody.append(el("div", "quiet-note", "No email is sent at this moment. " + (mail.quiet_reason || "")));
+    cols.append(channelDrop("By email", mail.hero.length ? "Sent" : "Silent", mailBody, {}));
 
     // Mobile messaging (WhatsApp / SMS / push) — only if the customer opted in
-    const mob = el("div", "chan mobile");
-    mob.append(chanTitle("By WhatsApp, SMS or app notification"));
-    mob.append(el("div", "consent-note", "Sent only if the traveller has agreed to be contacted on these channels."));
+    const pushBody = el("div");
+    pushBody.append(el("div", "consent-note", "Sent only if the traveller has agreed to be contacted on these channels."));
     if (push.hero.length) {
       const top = push.hero[0];
       const b = el("div", "bubble");
       add(b, el("div", "", "Malaysia Airlines: " + top.title + ". " + top.reason + "."),
         el("div", "meta", "A short message with a link to open the booking. The traveller can reply STOP to opt out at any time."));
-      mob.append(b);
-      if (push.hero.length > 1) mob.append(el("div", "small muted", "A second message would cover: " + push.hero[1].title + "."));
-    } else mob.append(el("div", "quiet-note", "No message is sent at this moment. " + (push.quiet_reason || "")));
+      pushBody.append(b);
+      if (push.hero.length > 1) pushBody.append(el("div", "small muted", "A second message would cover: " + push.hero[1].title + "."));
+    } else pushBody.append(el("div", "quiet-note", "No message is sent at this moment. " + (push.quiet_reason || "")));
+    cols.append(channelDrop("By WhatsApp, SMS or app notification", push.hero.length ? "Sent" : "Silent", pushBody, { mobile: true }));
 
-    add(cols, w, m, mob);
     c.append(cols);
     return c;
+  }
+
+  // One collapsible channel menu: a summary with the channel name and a status
+  // pill (Shown / Sent / Silent), and the detail body hidden until opened.
+  function channelDrop(title, status, bodyEl, opts) {
+    const d = document.createElement("details");
+    d.className = "chan-drop" + (opts.mobile ? " mobile" : "");
+    if (opts.open) d.open = true;
+    const sum = el("summary");
+    add(sum, el("span", "chan-name", title),
+      el("span", "chan-status " + (status === "Silent" ? "silent" : "active"), status));
+    d.append(sum, bodyEl);
+    return d;
   }
 
   function render() {
@@ -127,8 +135,8 @@
     app.append(head());
     const t = el("section", "card");
     add(t, el("h2", "", "What the traveller sees before and during the trip"),
-      el("p", "muted", "This is a timeline of the whole trip, read left to right, from booking to arrival. Each step along the line is a single moment where MH SmartOffer decides whether to reach out. For every moment you can see the same decision across three channels: the website when the traveller opens Manage booking, an email reminder, and a short mobile message on WhatsApp, SMS or an app notification. The mobile message is sent only if the traveller has agreed to be contacted that way. When nothing is relevant at a moment, MH SmartOffer stays silent on every channel rather than sending a low-value message."),
-      el("p", "small muted", "Scroll sideways to see every step."));
+      el("p", "muted", "This is a timeline of the whole trip, read left to right, from booking to arrival. Each step along the line is a single moment where MH SmartOffer decides whether to reach out. Each moment has three channels you can open one at a time: the website (Manage booking), an email reminder, and a short mobile message on WhatsApp, SMS or an app notification. The mobile message is sent only if the traveller agreed to be contacted that way. When nothing is relevant at a moment, MH SmartOffer stays silent on every channel rather than sending a low-value message."),
+      el("p", "small muted", "Scroll sideways to see every step. Each channel is a drop-down — click a channel name to open or close it."));
     app.append(t);
     const tl = el("div", "timeline");
     const city = airports[MH.load().search.destination];

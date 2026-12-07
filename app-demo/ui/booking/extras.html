@@ -19,7 +19,7 @@
   const left = el("div"), right = el("aside");
   add(app, left, right);
 
-  let mode = MH.load().mode || "smart";   // "smart" = With MH SmartOffer, "current" = Current checkout
+  let mode = MH.load().mode || "current";  // default: today's checkout. "smart" = With MH SmartOffer
   let data = null;
   let freeze = null;   // fare-freeze decision
   let allOpen = false;
@@ -121,7 +121,7 @@
     const head = el("section", "card");
     add(head, el("h1", "", "Additional services"), el("p", "muted", "Add extras to your trip. You can also add them later."));
     const sw = el("div", "switch");
-    [["smart", "With MH SmartOffer"], ["current", "Current checkout (same for everyone)"]].forEach(([v, t]) => {
+    [["current", "Current checkout (same for everyone)"], ["smart", "With MH SmartOffer"]].forEach(([v, t]) => {
       const b = el("button", mode === v ? "on" : "", t); b.type = "button"; b.dataset.mode = v;
       b.onclick = () => { mode = v; MH.save({ mode }); loadDecision(); };
       sw.append(b);
@@ -139,26 +139,19 @@
     }
     left.append(head);
 
-    const list = el("section", "card");
-    if (mode === "smart") {
-      const d = el("details", "alladdons");
-      if (allOpen || data.hero.length === 0) d.open = true;   // nothing recommended: show the full list
-      d.append(el("summary", "", "View all add-ons (" + data.drawer.length + ")"));
-      d.addEventListener("toggle", () => {
-        allOpen = d.open;
-        if (d.open && data.drawer[0]) MH.api("/events", { pnr_id: data.pnr_id, offer_id: data.drawer[0].offer_id, type: "drawer_opened", stage: "booking" }).catch(() => {});
-      });
-      const grid = el("div", "addon-grid"); grid.style.marginTop = "8px";
-      data.drawer.forEach(c => grid.append(addonCard(c, false)));
-      d.append(grid);
-      list.append(d);
-    } else {
-      list.append(el("h2", "", "All services"));
+    // The full list of add-ons. In "current" mode it is always shown (today's
+    // checkout shows everything). In "smart" mode it is hidden until the visitor
+    // opens it with the "View all add-ons" button under the price summary, so
+    // the recommendations stay the focus. If nothing is recommended, show it.
+    const showAll = mode === "current" || allOpen || data.hero.length === 0;
+    if (showAll) {
+      const list = el("section", "card"); list.id = "allAddons";
+      list.append(el("h2", "", mode === "smart" ? "All add-ons (" + data.drawer.length + ")" : "All services"));
       const grid = el("div", "addon-grid");
       data.drawer.forEach(c => grid.append(addonCard(c, false)));
       list.append(grid);
+      left.append(list);
     }
-    left.append(list);
   }
 
   function renderSidebar() {
@@ -183,9 +176,26 @@
       c.append(l);
     }
     if (t.tbc) c.append(el("p", "small muted", t.tbc + " add-on" + (t.tbc > 1 ? "s have" : " has") + " a price to be confirmed, not counted in the total."));
+
+    // "View all add-ons" is its own button under the price summary, so it is
+    // clearly separate from the recommendations. Only needed in smart mode
+    // (current mode already lists everything), and only when there is a
+    // recommendation to collapse behind.
+    if (mode === "smart" && data.hero.length) {
+      const viewAll = el("button", "btn ghost block", (allOpen ? "Hide all add-ons" : "View all add-ons") + " (" + data.drawer.length + ")");
+      viewAll.id = "viewAll"; viewAll.type = "button";
+      viewAll.style.marginTop = "14px";
+      viewAll.onclick = () => {
+        allOpen = !allOpen;
+        if (allOpen && data.drawer[0]) MH.api("/events", { pnr_id: data.pnr_id, offer_id: data.drawer[0].offer_id, type: "drawer_opened", stage: "booking" }).catch(() => {});
+        render(); renderSidebar();
+      };
+      c.append(viewAll);
+    }
+
     const btn = el("button", "btn block", "Continue"); btn.id = "toReview";
     btn.onclick = () => { location.href = "/ui/booking/review.html"; };
-    btn.style.marginTop = "14px";
+    btn.style.marginTop = "10px";
     c.append(btn);
     right.append(c);
   }
